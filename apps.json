@@ -1,5 +1,5 @@
 {
-  "_설명": "앱 링크 설정. url이 비어 있으면 '준비 중'으로 보입니다. special: mokstat/phonebook/mokcheck/mokja=앱 안 화면, options=여러 판 중 고르기. 아이콘: img=그림 파일, glyph+color=앱 안의 선 그림(index.html의 i-이름)과 바탕색, 둘 다 없으면 icon 이모지. open/close=보이는 기간(예: \"2026-11-29\"). open 칸이 있는데 비어 있으면 숨김, close가 비어 있으면 계속 보임. 목장 열쇠는 여기에 적지 않고 각 목자 폰에만 저장. staff 항목의 role=pastor 는 목회자 PIN으로만 보임",
+  "_설명": "앱 링크 설정. url이 비어 있으면 '준비 중'으로 보입니다. special: mokstat/phonebook/mokcheck/mokja=앱 안 화면, options=여러 판 중 고르기. 아이콘: img=그림 파일, glyph+color=앱 안의 선 그림(index.html의 i-이름)과 바탕색, 둘 다 없으면 icon 이모지. open/close=보이는 기간(예: \"2026-11-29\"). open 칸이 있는데 비어 있으면 숨김, close가 비어 있으면 계속 보임. 목장 열쇠는 여기에 적지 않고 각 목자 폰에만 저장. staff 항목의 role=pastor 는 목회자 PIN으로만 보임. move=시트 「앱목록」의 앱을 다른 묶음으로 옮겨 보여 줌(id 앱을 from 묶음 대신 to 묶음에)",
   "sections": [
     {
       "id": "worship",
@@ -73,7 +73,7 @@
     },
     {
       "id": "grow",
-      "title": "양육 · 동아리",
+      "title": "교육 · 동아리",
       "items": [
         {
           "id": "pilsa",
@@ -135,6 +135,19 @@
           "color": "#8A5A2B"
         }
       ]
+    },
+    {
+      "id": "etc",
+      "title": "기타",
+      "items": []
+    }
+  ],
+  "move": [
+    {
+      "id": "amxjuusjang",
+      "from": "grow",
+      "to": "etc",
+      "_": "StarLens AR (별자리 관측용)"
     }
   ],
   "staff": {

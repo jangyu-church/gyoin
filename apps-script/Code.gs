@@ -367,7 +367,7 @@ function cardApprove_(b) {
 // 같은 id가 apps.json에도 있으면 이 시트 줄이 apps.json 항목을 덮어씁니다(상태가 '숨김'이면 홈에서 감춤).
 var APPS_SHEET = '앱목록';
 var APPS_HEADERS = ['id', '묶음', '아이콘', '제목', '설명', '주소', '열림', '닫힘', '대상', '상태', '수정일'];
-var APP_SECTIONS = { worship: 1, grow: 1, season: 1 };   // 예배·말씀 / 양육·동아리 / 절기·전도 (대상이 all일 때)
+var APP_SECTIONS = { worship: 1, grow: 1, season: 1, office: 1, etc: 1 };   // 예배·말씀 / 교육·동아리 / 절기·전도 / 교회 사무·신청 / 기타 (대상이 all일 때)
 var APP_TARGETS = { all: 1, staff: 1, pastor: 1 };       // all=교인 모두, staff=사역자부터, pastor=목회자만
 
 function appsSheet_() {

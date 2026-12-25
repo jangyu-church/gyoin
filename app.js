@@ -142,6 +142,9 @@
   /* ---------- 앱 목록: apps.json + 시트 「앱목록」 ---------- */
   // 시트 줄이 apps.json과 같은 id면 그 항목을 덮어쓰고(숨김이면 감춤), 새 id면 해당 묶음 맨 끝에 붙입니다.
   // admin=true 이면 숨긴 줄도 남기고 표시(_hidden/_src/_new)를 붙여 '앱 관리' 화면에서 씁니다.
+  // apps.json 의 move: 시트에 적힌 묶음(from) 대신 다른 묶음(to)에 보여 줄 앱
+  const moveOf = (base, id) => ((base && base.move) || []).find(m => m.id === id);
+  const sheetSection = (id, place) => { const m = moveOf(BASE, id); return m && m.to === place ? m.from : place; };   // 시트에는 원래 묶음 이름으로 저장
   function mergeApps(base, rows, admin) {
     const out = JSON.parse(JSON.stringify(base || { sections: [], staff: { items: [] } }));
     out.sections = out.sections || []; out.staff = out.staff || { items: [] }; out.staff.items = out.staff.items || [];
@@ -158,6 +161,8 @@
     };
     (rows || []).forEach(r => {
       if (!r || !r.id) return;
+      const mv = moveOf(base, r.id);
+      if (mv && r.section === mv.from) r = Object.assign({}, r, { section: mv.to });
       const at = locate(r.id), hidden = r.status === '숨김';
       if (hidden && !admin) { if (at) at.list.splice(at.i, 1); return; }
       if (!r.title) return;                                   // 내용 없는 줄은 무시
@@ -510,7 +515,7 @@
   }
 
   /* ---------- 목회자 전용: 앱 관리 (추가 · 고치기 · 숨기기 · 삭제) ---------- */
-  const SEC_NAME = { worship: '예배 · 말씀', grow: '양육 · 동아리', season: '절기 · 전도', staff: '사역자·목자', pastor: '목회자 전용' };
+  const SEC_NAME = { worship: '예배 · 말씀', grow: '교육 · 동아리', season: '절기 · 전도', office: '교회 사무 · 신청', etc: '기타', staff: '사역자·목자', pastor: '목회자 전용' };
   let appForm = null;   // {id, builtin, place}
   const inBase = id => !!(BASE && (BASE.sections.some(s => s.items.some(a => a.id === id)) || BASE.staff.items.some(a => a.id === id)));
   function adminView() {
@@ -525,7 +530,7 @@
   }
   function rowOf(a, place, status) {
     return {
-      id: a.id, section: SEC_NAME[place] && place !== 'staff' && place !== 'pastor' ? place : '',
+      id: a.id, section: SEC_NAME[place] && place !== 'staff' && place !== 'pastor' ? sheetSection(a.id, place) : '',
       target: place === 'staff' || place === 'pastor' ? place : 'all',
       icon: a.icon || '📱', title: a.title, desc: a.desc || '', url: a.url || '',
       open: a.open && a.open !== '2000-01-01' ? a.open : '', close: a.close || '', status
@@ -533,7 +538,11 @@
   }
   async function appPost(payload) {
     const d = await gasPost(Object.assign({ pin: pinNow() }, payload));
-    if (!d.ok) throw new Error(d.error || '실패');
+    if (!d.ok) {
+      const sec = payload.app && payload.app.section;
+      if ((sec === 'etc' || sec === 'office') && /묶음/.test(d.error || '')) throw new Error('「' + SEC_NAME[sec] + '」에 넣으려면 출석 시트의 Apps Script를 새 판으로 배포해야 해요 (GUIDE.md 참고)');
+      throw new Error(d.error || '실패');
+    }
     return d;
   }
   async function loadAppAdmin() {
@@ -615,9 +624,11 @@
     if (url && !/^https:\/\/\S{4,}$/.test(url)) return afErr('주소는 https:// 로 시작해야 해요');
     if (period && !op && !cl) return afErr('기간을 정하려면 여는 날이나 닫는 날을 골라 주세요');
     if (op && cl && cl < op) return afErr('닫는 날이 여는 날보다 빨라요');
+    const mv = moveOf(BASE, appForm.id);
+    if (mv && $('afSection').value === mv.from) return afErr('이 앱은 apps.json 의 move 설정으로 「' + SEC_NAME[mv.to] + '」에 놓여 있어요. 그 설정을 빼야 옮길 수 있어요');
     const place = $('afSection').value, prev = appForm.id ? findAdminItem(appForm.id) : null;
     const row = {
-      id: appForm.id, section: place === 'staff' || place === 'pastor' ? '' : place, target: place === 'staff' || place === 'pastor' ? place : 'all',
+      id: appForm.id, section: place === 'staff' || place === 'pastor' ? '' : sheetSection(appForm.id, place), target: place === 'staff' || place === 'pastor' ? place : 'all',
       icon: afPic || $('afIcon').value.trim() || '📱', title, desc: $('afDesc').value.trim(), url, open: op, close: cl,
       status: prev && prev.a._hidden ? '숨김' : '공개'
     };
