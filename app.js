@@ -412,14 +412,14 @@
     fitText();
   }
   // 앱 제목·설명·인사말이 두 줄로 밀리지 않게: 칸보다 길면 글자를 조금 줄임 (그래도 넘치면 …)
-  const FIT = '.tile .nm,.tile .ds,.row .nm,.row .ds,#helloMsg,#nxName,#nxWhen,#nxMore';
+  const FIT = '.tile .nm,.tile .ds,.row .nm,.row .ds,#helloMsg,#nxName,#nxWhen,#nxMore,#meTitle';
   function fitText(sel) {
     const l = [...document.querySelectorAll(typeof sel === 'string' ? sel : FIT)];
     l.forEach(e => { e.style.fontSize = ''; e.classList.remove('two'); });
     l.map(e => { const box = e.id === 'helloMsg' ? e.parentNode : e; return [e, box.clientWidth, e.scrollWidth, parseFloat(getComputedStyle(e).fontSize)]; }).forEach(([e, w, need, fs]) => {
       if (!w || need <= w) return;
       if (e.id === 'helloMsg' && need > w * 1.16) return e.classList.add('two');      // 인사말이 아주 길거나 글자를 크게 해 둔 경우만 두 줄
-      const k = Math.floor(w / need * 98) / 100, min = e.id !== 'nxName' ? .78 : innerWidth >= 960 ? .36 : .5;
+      const k = Math.floor(w / need * 98) / 100, min = e.id === 'meTitle' ? .7 : e.id !== 'nxName' ? .78 : innerWidth >= 960 ? .36 : .5;
       e.style.fontSize = Math.max(min, k) * fs + 'px';
       if (k < min && (getSize() !== 'm' || e.id)) { e.style.fontSize = ''; e.classList.add('two'); }       // 글자를 크게 해 둔 폰은 자르지 말고 두 줄로
     });
@@ -551,7 +551,11 @@
     if (!profile) return;
     const ini = (profile.name || '?').trim().charAt(0);
     $('photoThumb').innerHTML = photoHtml(ini); $('btnProfile').innerHTML = photoHtml(ini);
-    $('meTitle').textContent = profile.name + (profile.mokjang === '교역자' ? ' 님' : ' 성도'); $('meSub').textContent = profile.mokjang;
+    const staff = profile.mokjang === '교역자', duty = profile.duty || (staff ? '교역자' : '');
+    // 이름 님 (직분). 직분을 고르지 않은 분은 이름 성도 (목장)
+    $('meTitle').innerHTML = '<span class="nb">' + esc(profile.name) + (duty ? ' 님' : ' 성도') + '</span> <span class="nb paren">(' + esc(duty || profile.mokjang) + ')</span>';
+    $('meSub').textContent = profile.mokjang; $('meSub').hidden = !duty || staff;
+    fitText('#meTitle');
     $('btnPhotoDel').hidden = !getPhoto();
     $('btnPhotoUndo').hidden = !store.get('jjc_photo_prev', '');
     $('idcPhoto').innerHTML = photoHtml(ini);
@@ -1088,7 +1092,7 @@
     $('obPending').hidden = !(mode === 'first' && pendingCheckin);
     obMsg(''); obShow(1);
   }
-  function saveProfile(p) { profile = p; store.set('jjc_profile', profile); }
+  function saveProfile(p) { if (p.duty === undefined && profile && profile.duty && normName(p.name) === normName(profile.name)) p.duty = profile.duty; profile = p; store.set('jjc_profile', profile); }
   function startMain() { showMain(); $('installSlot').appendChild($('installBar')); $('verifyBand').hidden = true; window.scrollTo(0, 0); }
   async function obVerify(e) {
     e.preventDefault();
@@ -1176,7 +1180,7 @@
   async function saveMe(e) {
     e.preventDefault();
     const m = $('meMsg'); const say = (t, err) => { m.hidden = !t; m.textContent = t || ''; m.className = 'lk-msg' + (err ? ' err' : ''); };
-    const name = $('meName').value.trim(), ph = $('mePhone').value.trim(), mok = $('meMokjang').value;
+    const name = $('meName').value.trim(), ph = $('mePhone').value.trim(), mok = $('meMokjang').value, duty = $('meDuty').value;
     if (!name || !/^\d{4}$/.test(ph)) { say('이름과 숫자 4자리를 확인해 주세요.', true); return; }
     const changed = normName(name) !== normName(profile.name) || ph !== profile.phone4;
     let next;
@@ -1185,9 +1189,9 @@
       const r = await guardedFind(name, ph);
       $('meGo').disabled = false;
       if (!r.ok) { say(failMsg(r), true); return; }                 // 확인에 실패하면 저장하지 않음
-      next = { name: r.name || name, mokjang: mok, phone4: ph, verified: r.id, verifiedAt: new Date().toISOString() };
+      next = { name: r.name || name, mokjang: mok, duty, phone4: ph, verified: r.id, verifiedAt: new Date().toISOString() };
     } else {
-      next = Object.assign({}, profile, { mokjang: mok });
+      next = Object.assign({}, profile, { mokjang: mok, duty });
       if (changed) next.name = name, next.phone4 = ph;              // 교적 확인을 꺼 둔 경우
     }
     saveProfile(next); say(''); renderHome(); renderCard(); toast('저장했어요');
@@ -1196,7 +1200,10 @@
 
   /* ---------- 내 정보 ---------- */
   function renderMe() {
-    $('meName').value = profile.name; fillMokjang($('meMokjang'), profile.mokjang); $('mePhone').value = profile.phone4;
+    $('meName').value = profile.name;
+    const ds = (CFG.DUTIES || []).concat(profile.duty && !(CFG.DUTIES || []).includes(profile.duty) ? [profile.duty] : []);
+    $('meDuty').innerHTML = '<option value="">고르지 않음</option>' + ds.map(x => '<option' + (x === profile.duty ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+    fillMokjang($('meMokjang'), profile.mokjang); $('mePhone').value = profile.phone4;
     $('famList').innerHTML = family.length
       ? family.map((f, i) => '<li><span>' + esc(f.name) + (f.phone4 ? ' <span class="muted small">(' + esc(f.phone4) + ')</span>' : '') + '</span><button data-del="' + i + '" type="button">삭제</button></li>').join('')
       : '<li class="muted small">아직 없어요</li>';
@@ -1546,9 +1553,14 @@
   /* ---------- 탭 · 창 · 폰의 뒤로 가기 ----------
      창이 열려 있으면 뒤로 가기는 창을 닫고, 다른 탭이면 홈으로 옵니다. (예전에는 앱이 통째로 닫혔음) */
   let tab = 'home';
+  // 고른 메뉴 하나에만 색 상자를 입힘. QR 출석 창이 열려 있는 동안은 QR 출석에, 닫으면 있던 메뉴로 돌아옴
+  function markTabs() {
+    const scan = ['scanModal', 'confirmModal', 'doneModal'].some(id => !$(id).hidden);
+    document.querySelectorAll('.tabbar button').forEach(x => { const on = scan ? x.id === 'tabScan' : x.dataset.tab === tab; x.classList.toggle('on', on); on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); });
+  }
   function showTab(k) {
     tab = k;
-    document.querySelectorAll('.tabbar button[data-tab]').forEach(x => { const on = x.dataset.tab === k; x.classList.toggle('on', on); on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); });
+    markTabs();
     document.querySelectorAll('.tab').forEach(t => { t.hidden = t.id !== 'tab-' + k; });
     if (k === 'staff') renderStaff(); else fitText();
     hideAllPw(document); window.scrollTo(0, 0); onScroll(); layer();
@@ -1557,7 +1569,7 @@
   function closeModal(m) { const x = m.querySelector('.x, .x-alt'); if (x) x.click(); else m.hidden = true; }
   let guard = !!(history.state && history.state.jjc), skipPop = false, layerT = 0;
   function layer() {
-    document.body.classList.toggle('locked', openModals().length > 0);
+    document.body.classList.toggle('locked', openModals().length > 0); markTabs();
     clearTimeout(layerT); layerT = setTimeout(() => {
       const deep = openModals().length > 0 || tab !== 'home';
       if (deep && !guard) { guard = true; history.pushState({ jjc: 1 }, ''); }

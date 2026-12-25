@@ -27,6 +27,8 @@ window.JJC_CONFIG = {
   GAS_URL: "https://script.google.com/macros/s/AKfycbzm9LqE1AGsBaopu6V5p6WCoZ71lAmhI1rv198XVHU11eBP-QzJxHPxM1C9L2hceGYsUA/exec",
   // 목장 관리 앱(목자 앱) 웹앱 주소: 우리 목장 출석 체크가 여기에 저장합니다. mokja/index.html 의 EXEC 와 같은 주소
   MOKJA_URL: "https://script.google.com/macros/s/AKfycbyFewlUoSqurkr1unjibwqYW4K096tpwUc8uaX1-Hf8g3phRCXhPDRHcjFMeDQW-WA2/exec",
+  // 내 정보에서 고르는 직분 목록 (안 골라도 됩니다. 고른 직분은 그 폰에만 저장되고 이름 옆 괄호에 보입니다)
+  DUTIES: ["목사", "강도사", "전도사", "장로", "안수집사", "권사", "집사"],
   MOKJANGS: [
     "충성목장", "사랑목장", "소망목장", "감사목장", "은혜목장",
     "향기목장", "평안목장", "청년목장", "VIP목장",

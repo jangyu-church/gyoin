@@ -24,7 +24,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <!-- 화면을 고쳐 올릴 때는 아래 세 곳의 ?v= 숫자만 같이 올리면 됩니다 (sw.js 등은 이 숫자를 따라갑니다) -->
-<link rel="stylesheet" href="app.css?v=10">
+<link rel="stylesheet" href="app.css?v=11">
 </head>
 <body>
 
@@ -181,24 +181,27 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
       <section class="grp">
         <div class="me-top">
           <div id="photoThumb" class="photo-thumb"></div>
-          <div><b id="meTitle"></b><span id="meSub" class="muted"></span>
-            <button id="btnCardOpen" class="btn" type="button"><svg class="i"><use href="#i-card"/></svg>교인 카드 보기</button></div>
+          <div class="me-side">
+            <div class="me-name"><b id="meTitle"></b><span id="meSub" class="muted" hidden></span></div>
+            <button id="btnCardOpen" class="btn" type="button"><svg class="i"><use href="#i-card"/></svg>교인 카드 보기</button>
+            <button id="btnPhotoPick" class="btn" type="button">사진 찍기 · 고르기</button>
+          </div>
         </div>
         <div class="photo-btns">
-          <button id="btnPhotoPick" class="btn" type="button">사진 찍기 · 고르기</button>
           <button id="btnLookup" class="btn" type="button" hidden>교적부에서 불러오기</button>
-          <button id="btnPhotoUndo" class="btn" type="button" hidden>이전 사진으로</button>
           <button id="btnPhotoDel" class="btn danger-soft" type="button" hidden>사진 지우기</button>
+          <button id="btnPhotoUndo" class="btn" type="button" hidden>이전 사진으로</button>
         </div>
         <input id="photoInput" type="file" accept="image/*" hidden>
-        <p class="muted small">사진은 <b>이 폰에만</b> 저장되고, 교회 서버나 구글 시트로 보내지지 않습니다.</p>
+        <p class="muted small"><span class="nb">사진은 <b>이 폰에만</b> 저장되고,</span> <span class="nb">다른 곳으로 공유되지 않습니다.</span></p>
       </section>
 
       <section class="grp">
         <h2>등록 정보 고치기</h2>
         <form id="meForm" autocomplete="off">
-          <label>성명<input id="meName" required maxlength="20"></label>
           <div class="af-row">
+            <label>성명<input id="meName" required maxlength="20"></label>
+            <label>직분<select id="meDuty"></select></label>
             <label>소속<select id="meMokjang"></select></label>
             <label>휴대폰 뒤 4자리<input id="mePhone" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></label>
           </div>
@@ -239,7 +242,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
   <nav class="tabbar" aria-label="주요 메뉴">
     <div class="wrap">
       <button data-tab="home" class="on" type="button"><svg class="i"><use href="#i-home"/></svg>홈</button>
-      <button id="tabScan" class="scan" type="button"><svg class="i"><use href="#i-qr"/></svg>QR 출석</button>
+      <button id="tabScan" type="button"><svg class="i"><use href="#i-qr"/></svg>QR 출석</button>
       <button data-tab="staff" type="button"><svg class="i"><use href="#i-key"/></svg>사역자·목자</button>
       <button data-tab="me" type="button"><svg class="i"><use href="#i-user"/></svg>내 정보</button>
     </div>
@@ -468,7 +471,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
 
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="config.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
