@@ -34,8 +34,8 @@
   }
   // 예배 시간표는 config.js 의 SERVICES. 서버(Code.gs)와 같은 규칙입니다.
   const hm = t => { const p = t.split(':'); return +p[0] * 60 + +p[1]; };
-  const offDay = (date, s) => (CFG.SERVICE_OFF || []).includes(date + ' ' + s.name);
-  const serviceAt = t => CFG.SERVICES.find(s => s.dow.includes(t.dow) && t.min >= hm(s.from) && t.min < hm(s.to));
+  const offDay = (date, s) => !!s.rest || (CFG.SERVICE_OFF || []).includes(date + ' ' + s.name);
+  const serviceAt = t => CFG.SERVICES.find(s => !offDay(t.date, s) && s.dow.includes(t.dow) && t.min >= hm(s.from) && t.min < hm(s.to));
   function serviceOf(d) { const s = serviceAt(kst(d)); return s ? s.name : '기타'; }
   function clock(t) {
     const m = hm(t), h = Math.floor(m / 60), w = h < 6 ? '새벽' : h < 12 ? '오전' : h < 18 ? '오후' : '저녁';
@@ -44,7 +44,7 @@
   // 지금 출석할 수 있는 예배, 없으면 다음 예배
   function nextService() {
     const t = kst(), cur = serviceAt(t);
-    if (cur && !offDay(t.date, cur)) return { now: true, s: cur };
+    if (cur) return { now: true, s: cur };
     for (let i = 0; i < 8; i++) {
       const k = kst(new Date(Date.now() + i * 864e5));
       const s = CFG.SERVICES.filter(x => x.dow.includes(k.dow) && (i || hm(x.start) > t.min) && !offDay(k.date, x)).sort((a, b) => hm(a.start) - hm(b.start))[0];

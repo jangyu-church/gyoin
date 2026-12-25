@@ -7,7 +7,7 @@
  * - LOCATIONS   : QR의 loc 값 → 화면에 보일 이름
  * - SERVICES    : 예배 시간표. 홈 화면의 "다음 예배"와 출석 예배 구분에 씁니다.
  *                 start=실제 시작, from~to=출석으로 인정하는 시간. 시트에 적히는 예배 구분은 Code.gs 의 SERVICES 가 정하므로 시간을 바꿀 때는 둘 다 고쳐 주세요.
- * - SERVICE_OFF : 쉬는 예배. 예) ["2027-01-01 새벽기도회", "2027-01-01 금요심야기도회"]
+ * - SERVICE_OFF : 쉬는 예배. 예) ["2027-01-01 새벽기도회", "2027-01-01 금향로기도회"]
  */
 window.JJC_CONFIG = {
   CHURCH_NAME: "장유중앙교회",
@@ -42,7 +42,7 @@ window.JJC_CONFIG = {
     { name: "주일 2부",       dow: [0],                start: "10:50", from: "10:15", to: "13:00", place: "은혜홀" },
     { name: "주일 오후찬양",  dow: [0],                start: "14:00", from: "13:00", to: "16:00", place: "은혜홀" },
     { name: "수요예배",       dow: [3],                start: "19:30", from: "18:30", to: "21:30", place: "은혜홀" },
-    { name: "금요심야기도회", dow: [5],                start: "21:00", from: "20:00", to: "24:00", place: "은혜홀" },
+    { name: "금향로기도회",   dow: [5],                start: "21:00", from: "20:00", to: "24:00", place: "은혜홀", rest: true },   // rest: 방학 중
     { name: "새벽기도회",     dow: [1, 2, 3, 4, 5, 6], start: "05:30", from: "04:30", to: "07:00", place: "믿음홀" }
   ],
   SERVICE_OFF: []
