@@ -74,14 +74,14 @@
   function openUrl(url) { if (url) location.href = url; }
 
   /* ---------- 화면 모드: 자동 / 라이트 / 나이트 ---------- */
-  const THEME_NAME = { auto: '폰 따라', light: '밝게', dark: '어둡게' };
+  const THEME_NAME = { auto: '기기 따라', light: '밝게', dark: '어둡게' };
   const raw = { get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
   const setAttr = (k, v) => { const d = document.documentElement; v ? d.setAttribute(k, v) : d.removeAttribute(k); };
-  function paintBar() { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--hero').trim() || '#6A0A60'; }
+  function paintBar() { const m = document.querySelector('meta[name="theme-color"]'); if (!m) return; const s = getComputedStyle(document.documentElement); m.content = s.getPropertyValue('--theme-bar').trim() || s.getPropertyValue('--hero').trim() || '#6A0A60'; }
   function getTheme() { const t = raw.get('jjc_theme'); return t === 'light' || t === 'dark' ? t : 'auto'; }
   function applyTheme(t) { const v = t === 'auto' ? '' : t; raw.set('jjc_theme', v); setAttr('data-theme', v); paintBar(); }
-  // 색 4가지: 교회색(기본) · 하늘 · 숲 · 노을 — 밝기와 따로 고릅니다
-  const COLOR_NAME = { plum: '교회색', sky: '하늘', forest: '숲', sunset: '노을' };
+  // 색 5가지: 교회색(기본) · 등불(예전 앱) · 하늘 · 숲 · 노을 — 밝기와 따로 고릅니다
+  const COLOR_NAME = { plum: '교회색', lamp: '등불', sky: '하늘', forest: '숲', sunset: '노을' };
   function getColor() { const c = raw.get('jjc_color'); return COLOR_NAME[c] ? c : 'plum'; }
   function applyColor(c) { const v = c === 'plum' ? '' : c; raw.set('jjc_color', v); setAttr('data-color', v); paintBar(); }
   const SIZE_NAME = { m: '보통', l: '크게', xl: '아주 크게' };
@@ -285,18 +285,27 @@
     const today = kst().date;
     return !!a.open && today >= a.open && (!a.close || today <= a.close);
   }
-  function sectionHtml(sec) {
+  // PC 화면: 앱이 한두 개뿐인 묶음이 나란히 오면 반씩 나눠 한 줄에 놓음 (휴대폰에서는 영향 없음)
+  function sectionsHtml(list) {
+    const l = list.filter(s => s.items.some(isOpen)), few = s => s && s.items.filter(isOpen).length <= 2;
+    let out = '';
+    for (let i = 0; i < l.length; i++) {
+      if (few(l[i]) && few(l[i + 1])) { out += sectionHtml(l[i], true) + sectionHtml(l[i + 1], true); i++; } else out += sectionHtml(l[i]);
+    }
+    return out;
+  }
+  function sectionHtml(sec, half) {
     const items = sec.items.filter(isOpen);
     if (!items.length) return '';
-    return '<section class="sec sec-' + esc(sec.id) + '"><h2>' + esc(sec.title) + '</h2><div class="tiles">' + items.map(a => cardHtml(a, 'tile')).join('') + '</div></section>';
+    return '<section class="sec sec-' + esc(sec.id) + (half ? ' half' : '') + '" data-n="' + Math.min(items.length, 7) + '"><h2>' + esc(sec.title) + '</h2><div class="tiles">' + items.map(a => cardHtml(a, 'tile')).join('') + '</div></section>';
   }
   function renderNext() {
     const n = nextService(), box = document.querySelector('.next');
     box.hidden = !n; if (!n) return;
     box.classList.toggle('now', n.now);
     $('nxLabel').textContent = n.now ? '지금 출석할 수 있어요' : '다음 예배';
-    $('nxTime').textContent = n.now ? n.s.name : n.day + ' ' + clock(n.s.start);
-    $('nxPlace').textContent = n.now ? clock(n.s.start) + ' 시작 · ' + n.s.place : n.s.name + ' · ' + n.s.place;
+    $('nxName').textContent = n.s.name;
+    $('nxWhen').textContent = (n.now ? clock(n.s.start) + ' 시작' : n.day + ' ' + clock(n.s.start)) + ' · ' + n.s.place;
   }
   function renderAtt() {
     const done = last && last.date === kst().date, b = $('attBadge');
@@ -313,7 +322,7 @@
     const pn = $('pendingNote');
     pn.hidden = !queue.length;
     pn.textContent = queue.length ? '보관한 출석 ' + queue.length + '건은 자동으로 다시 보냅니다' : '';
-    $('sections').innerHTML = APPS.sections.map(sectionHtml).join('');
+    $('sections').innerHTML = sectionsHtml(APPS.sections);
   }
   // 화면을 켜 둔 채 시간이 지나도 '다음 예배'와 출석 표시가 맞도록
   const tickHome = () => { if (profile && !$('main').hidden) { renderNext(); renderAtt(); } };
@@ -330,12 +339,13 @@
     const st = APPS.staff;
     const list = l => l.filter(isOpen).map(a => cardHtml(a, 'row')).join('');
     const zone = (title, sub, inner) => '<section class="zone"><h2>' + esc(title) + '</h2>' + (sub ? '<p class="muted small">' + esc(sub) + '</p>' : '') + inner + '</section>';
+    const rows = h => h && '<div class="rows">' + h + '</div>';
     const pastorList = list(st.items.filter(a => a.role === 'pastor'));
     const staffList = list(st.items.filter(a => a.role !== 'pastor'));
     // 순서: 목회자 전용 → 사역자 전용 → 앱 관리 (사역자·목자는 '사역자·목자' 칸만)
     $('staffBody').innerHTML = '<div class="role-bar"><span>' + (r === 'pastor' ? '목회자로 열림' : '사역자·목자로 열림') + '</span><button type="button" id="btnLock">' + svg('lock') + '잠그기</button></div>' +
-      (r === 'pastor' && pastorList ? zone(st.pastorTitle || '목회자 전용', '목회자 PIN에서만 보여요', pastorList) : '') +
-      zone('사역자·목자', '', (staffList || '<p class="muted">아직 열린 앱이 없어요.</p>') + '<div id="summaryBox"></div>') +
+      (r === 'pastor' && pastorList ? zone(st.pastorTitle || '목회자 전용', '목회자 PIN에서만 보여요', rows(pastorList)) : '') +
+      zone('사역자·목자', '', (rows(staffList) || '<p class="muted">아직 열린 앱이 없어요.</p>') + '<div id="summaryBox"></div>') +
       (r === 'pastor' ? '<section class="zone"><div id="appAdmin"></div>' + (CFG.CARD_VERIFY ? '<div id="cardAdmin"></div>' : '') + '</section>' : '');
     if (r === 'pastor') loadAppAdmin();
     if (r === 'pastor' && CFG.CARD_VERIFY) loadCardAdmin();

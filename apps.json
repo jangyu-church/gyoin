@@ -20,6 +20,15 @@
           "desc": "이번 주 주보 보기",
           "url": "https://jangyu-church.github.io/jjc-app/jubo/",
           "img": "icons/apps/jubo.png"
+        },
+        {
+          "id": "youtube",
+          "icon": "▶️",
+          "title": "교회 유튜브",
+          "desc": "설교 · 찬양 · 실시간 예배",
+          "url": "https://www.youtube.com/channel/UC5AYJPlsuMRUkDChPxA4m5w",
+          "glyph": "play",
+          "color": "#D3261F"
         }
       ]
     },
