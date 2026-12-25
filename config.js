@@ -36,12 +36,13 @@ window.JJC_CONFIG = {
     main_hall: "은혜홀",
     faith_hall: "믿음홀"
   },
-  SERVICES: [      // dow: 0=주일 1=월 … 6=토, start=시작, from~to=출석 받는 시간, rest: true=방학 중
+  SERVICES: [      // dow: 0=주일 1=월 … 6=토, start=시작, from~to=출석 받는 시간, rest: true=방학 중, nth: [1]=매월 첫째(9=마지막)
     { id: "sun1", name: "주일 1부",      dow: [0],                start: "08:50", from: "08:00", to: "10:15", place: "은혜홀" },
-    { id: "sun2", name: "주일 2부",      dow: [0],                start: "10:50", from: "10:15", to: "13:00", place: "은혜홀" },
+    { id: "sun2", name: "주일 2부",      dow: [0],                start: "10:40", from: "10:15", to: "13:00", place: "은혜홀" },
     { id: "sun3", name: "주일 오후찬양", dow: [0],                start: "14:00", from: "13:00", to: "16:00", place: "은혜홀" },
     { id: "wed",  name: "수요예배",      dow: [3],                start: "19:30", from: "18:30", to: "21:30", place: "은혜홀" },
     { id: "fri",  name: "금향로기도회",  dow: [5],                start: "21:00", from: "20:00", to: "24:00", place: "은혜홀", rest: true },
-    { id: "dawn", name: "새벽기도회",    dow: [1, 2, 3, 4, 5, 6], start: "05:30", from: "04:30", to: "07:00", place: "믿음홀" }
+    { id: "dawn", name: "새벽기도회",    dow: [1, 2, 3, 4, 5],    start: "05:30", from: "04:30", to: "07:00", place: "믿음홀" },
+    { id: "updream", name: "업드림기도회", dow: [6], nth: [1],      start: "06:00", from: "05:00", to: "08:00", place: "" }
   ]
 };

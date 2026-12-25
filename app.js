@@ -35,14 +35,23 @@
   // 예배 시간표: 시트 「예배시간」 탭에서 받은 것(이 폰에 저장해 둠). 아직 없으면 config.js 의 SERVICES. 서버(Code.gs)와 같은 규칙입니다.
   const HM = /^([01]\d|2[0-4]):[0-5]\d$/;
   const okServices = l => (Array.isArray(l) ? l : []).filter(s => s && s.id && s.name && HM.test(s.start) && HM.test(s.from) && HM.test(s.to) && (s.date || Array.isArray(s.dow)));
-  let SVC = okServices(store.get('jjc_services', []));
+  let SVC = okServices(store.get('jjc_services2', []));
   let svcLive = false;                                // 서버(Code.gs)가 예배 시간 기능을 아는 새 판인지
   const services = () => SVC.length ? SVC : CFG.SERVICES;
-  function setServices(l) { SVC = okServices(l); svcLive = true; store.set('jjc_services', SVC); }
+  function setServices(l) { SVC = okServices(l); svcLive = true; store.set('jjc_services2', SVC); }
   const hm = t => { const p = t.split(':'); return +p[0] * 60 + +p[1]; };
   const endMin = s => hm(s.to) <= hm(s.from) ? hm(s.to) + 1440 : hm(s.to);          // 자정을 넘기는 예배
   const resting = (s, date) => !!s.rest && (!s.restFrom || date >= s.restFrom) && (!s.restTo || date <= s.restTo);
-  const onDay = k => services().filter(s => s.date ? s.date === k.date : s.dow.includes(k.dow) && !resting(s, k.date));
+  // 매월 몇 번째 요일(nth): 1~5, 9=마지막. 비어 있으면 매주
+  function nthOk(s, date) {
+    if (!s.nth || !s.nth.length) return true;
+    const d = +date.slice(8), last = new Date(Date.UTC(+date.slice(0, 4), +date.slice(5, 7), 0)).getUTCDate();
+    return s.nth.includes(Math.ceil(d / 7)) || (s.nth.includes(9) && d + 7 > last);
+  }
+  // 특별 예배(date)는 dateTo 가 있으면 그날까지 날마다(dow 가 있으면 그 요일만)
+  const onDay = k => services().filter(s => s.date
+    ? k.date >= s.date && k.date <= (s.dateTo || s.date) && (!s.dow || !s.dow.length || s.dow.includes(k.dow))
+    : s.dow.includes(k.dow) && nthOk(s, k.date) && !resting(s, k.date));
   const dayOff = (n, d) => kst(new Date((d ? +d : Date.now()) + n * 864e5));
   function serviceAt(d) {
     const pick = (k, min) => onDay(k).filter(s => min >= hm(s.from) && min < endMin(s)).sort((a, b) => !!b.date - !!a.date || hm(a.start) - hm(b.start))[0];
@@ -253,7 +262,7 @@
       const d = await sheetGet({ action: 'apps', pin: pinNow() });
       if (!d || !d.ok || !Array.isArray(d.items)) return;
       sheetAt = Date.now();
-      if (Array.isArray(d.services)) { setServices(d.services); renderSvcAdmin(); tickHome(); }
+      if (Array.isArray(d.services) && d.sv >= 2) { setServices(d.services); renderSvcAdmin(); tickHome(); }
       const same = JSON.stringify(d.items) === JSON.stringify(SHEET_ROWS);
       SHEET_ROWS = d.items;
       store.set('jjc_apps_cache', d.items.filter(x => !x.target || x.target === 'all'));
@@ -323,7 +332,7 @@
     box.classList.toggle('now', n.now);
     $('nxLabel').textContent = n.now ? '지금 출석할 수 있어요' : '다음 예배';
     $('nxName').textContent = n.s.name;
-    $('nxWhen').textContent = (n.now ? clock(n.s.start) + ' 시작' : n.day + ' ' + clock(n.s.start)) + ' · ' + n.s.place;
+    $('nxWhen').textContent = (n.now ? clock(n.s.start) + ' 시작' : n.day + ' ' + clock(n.s.start)) + (n.s.place ? ' · ' + n.s.place : '');
   }
   function renderAtt() {
     const done = last && last.date === kst().date, b = $('attBadge');
