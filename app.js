@@ -1,0 +1,1276 @@
+/* 장유중앙교회 교인앱 */
+(function () {
+  'use strict';
+  const CFG = window.JJC_CONFIG;
+  const V = (/[?&]v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] || '0';   // index.html 의 app.js?v= 숫자
+  const VERSION = '새 교인앱 ' + V + '판';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const svg = n => '<svg class="i" aria-hidden="true"><use href="#i-' + esc(n) + '"/></svg>';
+
+  /* ---------- 저장소(이 폰에만) ---------- */
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  // 목장 열쇠는 목자 앱(mokja/index.html)과 함께 쓰므로 따옴표 없이 그대로 둠 (예전에 따옴표로 저장한 것도 읽음)
+  const mokjaKey = () => { try { return (localStorage.getItem('jjc_mokja_key') || '').replace(/[^A-Za-z0-9]/g, ''); } catch (e) { return ''; } };
+  let profile = store.get('jjc_profile', null);
+  let family = store.get('jjc_family', []);
+  let last = store.get('jjc_last', null);      // {date, service}
+  let queue = store.get('jjc_queue', []);      // 인터넷 안 될 때 쌓아 두는 출석
+  let APPS = null;
+  let BASE = null;                                    // apps.json 원본
+  let SHEET_ROWS = store.get('jjc_apps_cache', []);   // 시트에서 받은 앱 줄(공개분은 이 폰에 저장해 두었다가 인터넷이 안 될 때 씀)
+  let ADMIN_ROWS = [];                                // 목회자 '앱 관리' 화면용 전체 줄
+  let pendingCheckin = null;                   // QR 주소로 들어왔을 때 {loc}
+
+  /* ---------- 시간·예배 구분 (한국 시간 기준) ---------- */
+  function kst(d) {
+    const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' })
+      .formatToParts(d || new Date()).reduce((o, x) => (o[x.type] = x.value, o), {});
+    return { date: p.year + '-' + p.month + '-' + p.day, min: (+p.hour) * 60 + (+p.minute), dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) };
+  }
+  // 예배 시간표는 config.js 의 SERVICES. 서버(Code.gs)와 같은 규칙입니다.
+  const hm = t => { const p = t.split(':'); return +p[0] * 60 + +p[1]; };
+  const offDay = (date, s) => (CFG.SERVICE_OFF || []).includes(date + ' ' + s.name);
+  const serviceAt = t => CFG.SERVICES.find(s => s.dow.includes(t.dow) && t.min >= hm(s.from) && t.min < hm(s.to));
+  function serviceOf(d) { const s = serviceAt(kst(d)); return s ? s.name : '기타'; }
+  function clock(t) {
+    const m = hm(t), h = Math.floor(m / 60), w = h < 6 ? '새벽' : h < 12 ? '오전' : h < 18 ? '오후' : '저녁';
+    return w + ' ' + (h > 12 ? h - 12 : h) + ':' + String(m % 60).padStart(2, '0');
+  }
+  // 지금 출석할 수 있는 예배, 없으면 다음 예배
+  function nextService() {
+    const t = kst(), cur = serviceAt(t);
+    if (cur && !offDay(t.date, cur)) return { now: true, s: cur };
+    for (let i = 0; i < 8; i++) {
+      const k = kst(new Date(Date.now() + i * 864e5));
+      const s = CFG.SERVICES.filter(x => x.dow.includes(k.dow) && (i || hm(x.start) > t.min) && !offDay(k.date, x)).sort((a, b) => hm(a.start) - hm(b.start))[0];
+      if (s) return { now: false, s, day: i === 0 ? '오늘' : i === 1 ? '내일' : k.dow === 0 ? '주일' : '월화수목금토'[k.dow - 1] + '요일' };
+    }
+    return null;
+  }
+
+  /* ---------- 작은 도우미 ---------- */
+  let toastTimer;
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+  }
+  async function sha(text) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  function fillMokjang(sel, val) {
+    sel.innerHTML = CFG.MOKJANGS.map(m => '<option>' + esc(m) + '</option>').join('');
+    if (val) sel.value = val;
+  }
+  function findApp(id) {
+    const all = APPS.sections.flatMap(s => s.items).concat(APPS.staff.items);
+    return all.find(a => a.id === id);
+  }
+  function openUrl(url) { if (url) location.href = url; }
+
+  /* ---------- 화면 모드: 자동 / 라이트 / 나이트 ---------- */
+  const THEME_NAME = { auto: '폰 따라', light: '밝게', dark: '어둡게' };
+  const raw = { get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+  const setAttr = (k, v) => { const d = document.documentElement; v ? d.setAttribute(k, v) : d.removeAttribute(k); };
+  function paintBar() { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--hero').trim() || '#6A0A60'; }
+  function getTheme() { const t = raw.get('jjc_theme'); return t === 'light' || t === 'dark' ? t : 'auto'; }
+  function applyTheme(t) { const v = t === 'auto' ? '' : t; raw.set('jjc_theme', v); setAttr('data-theme', v); paintBar(); }
+  // 색 4가지: 교회색(기본) · 하늘 · 숲 · 노을 — 밝기와 따로 고릅니다
+  const COLOR_NAME = { plum: '교회색', sky: '하늘', forest: '숲', sunset: '노을' };
+  function getColor() { const c = raw.get('jjc_color'); return COLOR_NAME[c] ? c : 'plum'; }
+  function applyColor(c) { const v = c === 'plum' ? '' : c; raw.set('jjc_color', v); setAttr('data-color', v); paintBar(); }
+  const SIZE_NAME = { m: '보통', l: '크게', xl: '아주 크게' };
+  function getSize() { const z = raw.get('jjc_size'); return SIZE_NAME[z] ? z : 'm'; }
+  function applySize(z) { const v = z === 'm' ? '' : z; raw.set('jjc_size', v); setAttr('data-size', v); }
+  function markTheme() {
+    const on = (sel, key, cur) => document.querySelectorAll(sel).forEach(b => { const y = b.dataset[key] === cur; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
+    on('#thMode button', 'mode', getTheme()); on('#thColor button', 'colorSet', getColor()); on('#thSize button', 'sizeSet', getSize());
+  }
+  const openTheme = () => { markTheme(); $('themeModal').hidden = false; };
+  if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(getTheme()));
+
+  /* ---------- 화면 시작 ---------- */
+  async function init() {
+    BASE = store.get('jjc_app2_base', null);
+    const fresh = fetch('apps.json', { cache: 'no-cache' }).then(r => r.json());
+    if (!BASE) {
+      try { BASE = await fresh; store.set('jjc_app2_base', BASE); }
+      catch (e) { BASE = { sections: [], staff: { items: [] } }; toast('앱 목록을 불러오지 못했어요'); }
+    } else fresh.then(b => {
+      if (JSON.stringify(b) === JSON.stringify(BASE)) return;
+      BASE = b; store.set('jjc_app2_base', b); APPS = mergeApps(BASE, SHEET_ROWS);
+      if (profile && !$('main').hidden) { renderHome(); renderStaff(); }
+    }).catch(() => {});
+    APPS = mergeApps(BASE, SHEET_ROWS);
+    fillMokjang($('obMokjang')); fillMokjang($('meMokjang'));
+    applyTheme(getTheme());
+
+    const q = new URLSearchParams(location.search);
+    if (q.get('action') === 'checkin') {
+      pendingCheckin = { loc: q.get('loc') || 'main_hall' };
+    }
+    const go = q.get('go');                                 // 아이콘을 길게 눌러 바로 열기 (manifest.json 의 shortcuts)
+    if (location.search) history.replaceState(null, '', location.pathname);   // 주소에서 꼬리표 지우기
+
+    if (!profile) openOnboard('first'); else showMain();
+    bindEvents();
+    if (profile && go === 'scan') openScanner();
+    if (profile && go === 'card') openCard();
+    if (profile) silentVerify();
+    showInstallBar();
+    flushQueue();
+    refreshSheetApps();
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=' + V).catch(() => {});
+  }
+
+  function showMain() {
+    $('onboard').hidden = true; $('main').hidden = false;
+    renderHome(); renderMe(); renderStaff();
+    if (pendingCheckin) { const p = pendingCheckin; pendingCheckin = null; startUrlCheckin(p.loc); }
+  }
+
+  /* ---------- 앱 목록: apps.json + 시트 「앱목록」 ---------- */
+  // 시트 줄이 apps.json과 같은 id면 그 항목을 덮어쓰고(숨김이면 감춤), 새 id면 해당 묶음 맨 끝에 붙입니다.
+  // admin=true 이면 숨긴 줄도 남기고 표시(_hidden/_src/_new)를 붙여 '앱 관리' 화면에서 씁니다.
+  function mergeApps(base, rows, admin) {
+    const out = JSON.parse(JSON.stringify(base || { sections: [], staff: { items: [] } }));
+    out.sections = out.sections || []; out.staff = out.staff || { items: [] }; out.staff.items = out.staff.items || [];
+    const locate = id => {
+      for (const sec of out.sections) { const i = sec.items.findIndex(a => a.id === id); if (i > -1) return { list: sec.items, i, sec }; }
+      const j = out.staff.items.findIndex(a => a.id === id);
+      return j > -1 ? { list: out.staff.items, i: j } : null;
+    };
+    const curPlace = at => at.sec ? at.sec.id : (at.list[at.i].role === 'pastor' ? 'pastor' : 'staff');
+    const placeItem = (item, r) => {
+      if (r.target === 'all') { const sec = out.sections.find(x => x.id === r.section); if (sec) { delete item.role; sec.items.push(item); } return; }
+      if (r.target === 'pastor') item.role = 'pastor'; else delete item.role;
+      out.staff.items.push(item);
+    };
+    (rows || []).forEach(r => {
+      if (!r || !r.id) return;
+      const at = locate(r.id), hidden = r.status === '숨김';
+      if (hidden && !admin) { if (at) at.list.splice(at.i, 1); return; }
+      if (!r.title) return;                                   // 내용 없는 줄은 무시
+      const f = { id: r.id, icon: r.icon || '📱', title: r.title, desc: r.desc || '', url: r.url || '' };
+      if (isPic(r.icon)) f.img = r.icon;                       // 그림 아이콘(시트에 data:image로 저장)
+      const dated = !!(r.open || r.close);
+      if (dated) { f.open = r.open || '2000-01-01'; f.close = r.close || ''; }
+      if (admin) { f._src = 'sheet'; f._new = !at; f._hidden = hidden; }
+      if (at) {
+        const m = Object.assign({}, at.list[at.i], f);
+        if (!f.img && r.icon && r.icon !== at.list[at.i].icon) { delete m.img; delete m.glyph; }   // 이모지를 새로 골랐으면 그것을 보여 줌
+        if (!dated) { delete m.open; delete m.close; }
+        const want = r.target === 'all' ? r.section : r.target;
+        if (want && want !== curPlace(at)) { at.list.splice(at.i, 1); placeItem(m, r); }   // 다른 곳으로 옮김
+        else at.list[at.i] = m;
+        return;
+      }
+      placeItem(f, r);
+    });
+    return out;
+  }
+  function isPic(v) { return typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v); }
+  function pinNow() { try { return sessionStorage.getItem('jjc_pin') || ''; } catch (e) { return ''; } }
+  // PIN이 맞는지는 서버(Apps Script)만 압니다. 돌려주는 값: { role: 'staff'|'pastor' } 또는 { err: '안내 문구' }
+  const PIN_OK = /^\d{4,8}$/;
+  // 기기 번호(무작위, 이 폰에만) + 서버가 준 '아는 기기' 표 → 서버가 기기별로 잠그고, 남이 목사님 폰을 잠그지 못하게 함
+  function devId() {
+    let d = store.get('jjc_dev', '');
+    if (!/^[a-f0-9]{20,40}$/.test(d)) { d = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); store.set('jjc_dev', d); }
+    return d;
+  }
+  const withDev = p => (p && 'pin' in p ? Object.assign({}, p, { dev: devId(), dtok: store.get('jjc_dtok', '') }) : p);
+  async function askPin(pin) {
+    if (!PIN_OK.test(pin)) return { err: 'PIN은 숫자 4~8자리입니다.' };
+    if (!CFG.GAS_URL) return { err: '구글 시트가 연결되지 않아 PIN을 확인할 수 없어요.' };
+    try {
+      const d = await gasPost({ action: 'pin_check', pin });
+      if (d && d.ok && (d.role === 'staff' || d.role === 'pastor')) { if (d.dtok) store.set('jjc_dtok', d.dtok); return { role: d.role, weak: !!d.weak }; }
+      const m = String((d && d.error) || '');
+      return { err: /알 수 없는 요청/.test(m) ? '서버(Apps Script)를 새 버전으로 배포해야 합니다. 목사님께 알려 주세요.' : (m || 'PIN이 맞지 않습니다') };
+    } catch (e) { return { err: isNetErr(e) ? '인터넷 연결을 확인한 뒤 다시 해 주세요.' : 'PIN을 확인하지 못했어요.' }; }
+  }
+  /* ---------- 서버(구글 Apps Script) 부르기 ----------
+     구글 서버가 가끔 수십 초씩 답을 안 할 때가 있어서: 시간 제한을 두고, 읽기는 자동으로 몇 번 더 시도합니다. */
+  const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+  async function gasFetch(url, opts, ms) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+    try { const r = await fetch(url, Object.assign({}, opts, { signal: ctl.signal })); return await r.json(); }
+    finally { clearTimeout(t); }
+  }
+  async function gasGet(payload, tries) {
+    payload = withDev(payload);
+    const n = tries || 3; let err;
+    for (let i = 0; i < n; i++) {
+      try { return await gasFetch(CFG.GAS_URL + '?' + new URLSearchParams(payload).toString(), {}, 12000); }
+      catch (e) { err = e; if (i < n - 1) await sleepMs(1500); }
+    }
+    throw err;
+  }
+  function gasPost(payload, ms) {
+    payload = withDev(payload);
+    return gasFetch(CFG.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }, ms || 20000);
+  }
+  // 인터넷·서버 지연 때문에 생긴 오류인지 (시간 초과, 연결 실패, 서버가 엉뚱한 답을 줌)
+  const isNetErr = e => !!e && (e.name === 'AbortError' || e instanceof TypeError || e instanceof SyntaxError);
+  const netMsg = e => isNetErr(e) ? '서버가 잠시 느려요. 조금 뒤 다시 불러오기를 눌러 주세요.' : ((e && e.message) || '실패');
+  async function sheetGet(payload) { return gasGet(payload); }
+  // 시트에 올라온 앱 줄을 받아 홈에 반영. 실패하거나 예전 Code.gs면 조용히 넘어가고 apps.json(+저장해 둔 목록)만 보여 줍니다.
+  async function refreshSheetApps(force) {
+    if (!CFG.GAS_URL) return;
+    try {
+      const d = await sheetGet({ action: 'apps', pin: pinNow() });
+      if (!d || !d.ok || !Array.isArray(d.items)) return;
+      const same = JSON.stringify(d.items) === JSON.stringify(SHEET_ROWS);
+      SHEET_ROWS = d.items;
+      store.set('jjc_apps_cache', d.items.filter(x => !x.target || x.target === 'all'));
+      if (force || !same) { APPS = mergeApps(BASE, SHEET_ROWS); if (profile && !$('main').hidden) { renderHome(); renderStaff(); } }
+    } catch (e) { /* 인터넷이 없으면 저장해 둔 목록 그대로 */ }
+  }
+
+  /* ---------- 홈 ---------- */
+  function iconHtml(a) {
+    if (a.img) return '<span class="ic"><img src="' + esc(a.img) + '" alt=""></span>';
+    if (a.glyph) return '<span class="ic gl" style="background:' + esc(/^#[0-9A-Fa-f]{6}$/.test(a.color) ? a.color : '#6A0A60') + '">' + svg(a.glyph) + '</span>';
+    return '<span class="ic em">' + esc(a.icon || '•') + '</span>';
+  }
+  // 닫는 날이 정해진 앱: 언제까지 열려 있는지
+  function untilText(a) {
+    if (!a.open || !a.close) return '';
+    const d = Math.round((Date.parse(a.close) - Date.parse(kst().date)) / 864e5), p = a.close.split('-');
+    return d < 0 ? '' : d === 0 ? '오늘까지' : d <= 7 ? d + '일 남음' : +p[1] + '월 ' + +p[2] + '일까지';
+  }
+  const SPECIAL = ['summary', 'phonebook', 'mokcheck', 'mokstat'];
+  function cardHtml(a, cls) {
+    const u = untilText(a);
+    const inner = iconHtml(a) + '<span class="tx"><b class="nm">' + esc(a.title) + '</b><span class="ds">' + esc(a.desc || '') + '</span></span>' + (u ? '<span class="until">' + u + '</span>' : '');
+    const go = '<span class="go">' + svg('go') + '</span>';
+    if (a.special === 'mokja') {
+      const has = !!mokjaKey();
+      return '<div class="' + cls + ' has-opts">' + inner + '<span class="opts">' +
+        '<button type="button" class="btn primary" data-mokja="open">' + (has ? '목장 열기' : '링크 등록') + '</button>' +
+        (has ? '<button type="button" class="btn" data-mokja="set">링크 변경</button>' : '') +
+        (a.guide ? '<a class="btn" href="' + esc(a.guide) + '">사용 안내</a>' : '') + '</span></div>';
+    }
+    if (a.options) return '<button type="button" class="' + cls + '" data-opts="' + esc(a.id) + '">' + inner + go + '</button>';
+    if (SPECIAL.includes(a.special)) return '<button type="button" class="' + cls + '" data-special="' + a.special + '">' + inner + go + '</button>';
+    if (a.url) return '<a class="' + cls + '" href="' + esc(a.url) + '">' + inner + go + '</a>';
+    return '<div class="' + cls + ' soon">' + inner + '<span class="until">준비 중</span></div>';
+  }
+  function openOptions(id) {
+    const a = findApp(id); if (!a || !a.options) return;
+    $('optTitle').textContent = a.title;
+    $('optList').innerHTML = a.options.map(x => x.url ? '<a class="row" href="' + esc(x.url) + '"><span class="tx"><b class="nm">' + esc(x.label) + '</b></span><span class="go">' + svg('go') + '</span></a>'
+      : '<div class="row soon"><span class="tx"><b class="nm">' + esc(x.label) + '</b></span><span class="until">준비 중</span></div>').join('');
+    $('optModal').hidden = false;
+  }
+  // 시즌 앱: open 날짜부터 close 날짜까지만 보임 (한국 날짜 기준)
+  function isOpen(a) {
+    if (!('open' in a)) return true;
+    const today = kst().date;
+    return !!a.open && today >= a.open && (!a.close || today <= a.close);
+  }
+  function sectionHtml(sec) {
+    const items = sec.items.filter(isOpen);
+    if (!items.length) return '';
+    return '<section class="sec sec-' + esc(sec.id) + '"><h2>' + esc(sec.title) + '</h2><div class="tiles">' + items.map(a => cardHtml(a, 'tile')).join('') + '</div></section>';
+  }
+  function renderNext() {
+    const n = nextService(), box = document.querySelector('.next');
+    box.hidden = !n; if (!n) return;
+    box.classList.toggle('now', n.now);
+    $('nxLabel').textContent = n.now ? '지금 출석할 수 있어요' : '다음 예배';
+    $('nxTime').textContent = n.now ? n.s.name : n.day + ' ' + clock(n.s.start);
+    $('nxPlace').textContent = n.now ? clock(n.s.start) + ' 시작 · ' + n.s.place : n.s.name + ' · ' + n.s.place;
+  }
+  function renderAtt() {
+    const done = last && last.date === kst().date, b = $('attBadge');
+    b.classList.toggle('on', !!done);
+    b.innerHTML = done ? svg('check') + '오늘 출석 완료 · ' + esc(last.service) : '오늘은 아직 출석 전이에요';
+  }
+  function renderHome() {
+    $('helloName').textContent = profile.name;
+    $('helloTitle').textContent = profile.mokjang === '교역자' ? ' 님' : ' 성도님';
+    $('helloMsg').textContent = kst().dow === 0
+      ? (CFG.GREETING_SUNDAY || '오늘도 은혜로운 예배 되세요!')
+      : (CFG.GREETING_WEEKDAY || '오늘도 주님 안에서 평안하세요.');
+    renderCard(); renderNext(); renderAtt();
+    const pn = $('pendingNote');
+    pn.hidden = !queue.length;
+    pn.textContent = queue.length ? '보관한 출석 ' + queue.length + '건은 자동으로 다시 보냅니다' : '';
+    $('sections').innerHTML = APPS.sections.map(sectionHtml).join('');
+  }
+  // 화면을 켜 둔 채 시간이 지나도 '다음 예배'와 출석 표시가 맞도록
+  const tickHome = () => { if (profile && !$('main').hidden) { renderNext(); renderAtt(); } };
+  setInterval(tickHome, 30000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tickHome(); });
+
+  /* ---------- 사역자 탭 ---------- */
+  // 권한: 'staff'(사역자) 또는 'pastor'(목회자 — 사역자용도 모두 보임). 앱을 닫으면 다시 잠깁니다.
+  function role() { try { const r = sessionStorage.getItem('jjc_staff'); return r === 'staff' || r === 'pastor' ? r : ''; } catch (e) { return ''; } }
+  function renderStaff() {
+    const r = role();
+    $('staffLock').hidden = !!r; $('staffBody').hidden = !r;
+    if (!r) return;
+    const st = APPS.staff;
+    const list = l => l.filter(isOpen).map(a => cardHtml(a, 'row')).join('');
+    const zone = (title, sub, inner) => '<section class="zone"><h2>' + esc(title) + '</h2>' + (sub ? '<p class="muted small">' + esc(sub) + '</p>' : '') + inner + '</section>';
+    const pastorList = list(st.items.filter(a => a.role === 'pastor'));
+    const staffList = list(st.items.filter(a => a.role !== 'pastor'));
+    // 순서: 목회자 전용 → 사역자 전용 → 앱 관리 (사역자·목자는 '사역자·목자' 칸만)
+    $('staffBody').innerHTML = '<div class="role-bar"><span>' + (r === 'pastor' ? '목회자로 열림' : '사역자·목자로 열림') + '</span><button type="button" id="btnLock">' + svg('lock') + '잠그기</button></div>' +
+      (r === 'pastor' && pastorList ? zone(st.pastorTitle || '목회자 전용', '목회자 PIN에서만 보여요', pastorList) : '') +
+      zone('사역자·목자', '', (staffList || '<p class="muted">아직 열린 앱이 없어요.</p>') + '<div id="summaryBox"></div>') +
+      (r === 'pastor' ? '<section class="zone"><div id="appAdmin"></div>' + (CFG.CARD_VERIFY ? '<div id="cardAdmin"></div>' : '') + '</section>' : '');
+    if (r === 'pastor') loadAppAdmin();
+    if (r === 'pastor' && CFG.CARD_VERIFY) loadCardAdmin();
+  }
+  async function showSummary() {
+    const box = $('summaryBox');
+    box.innerHTML = '<div class="card"><p class="muted">불러오는 중…</p></div>';
+    box.scrollIntoView({ behavior: 'smooth' });
+    if (!CFG.GAS_URL) { box.innerHTML = '<div class="card"><p class="muted">연습 모드입니다. 구글 시트 주소(GAS_URL)를 연결하면 목장별 출석이 여기에 보입니다.</p></div>'; return; }
+    try {
+      const pin = sessionStorage.getItem('jjc_pin') || '';
+      const d = await gasGet({ action: 'summary', pin });
+      if (!d.ok) throw new Error(d.error || '실패');
+      const rows = d.groups.map(g => '<tr><td>' + esc(g.mokjang) + '</td><td><b>' + g.count + '</b>명<div class="names">' + esc(g.names.join(', ')) + '</div></td></tr>').join('');
+      box.innerHTML = '<div class="card"><div class="sum-head"><h2>오늘 QR 출석</h2><button class="btn" id="sumRefresh" type="button">새로고침</button></div>' +
+        '<p class="muted small">' + esc(d.date) + ' · 합계 ' + d.total + '명 · ' + esc(d.services.join(' / ') || '아직 없음') + '</p>' +
+        (rows ? '<table class="tbl"><tr><th>목장</th><th>출석</th></tr>' + rows + '</table>' : '<p class="muted">오늘 QR을 찍은 분이 없어요.</p>') + '</div>';
+    } catch (e) {
+      box.innerHTML = '<div class="card"><p class="err">현황을 불러오지 못했어요. ' + esc(netMsg(e)) + '</p><button class="btn" id="sumRefresh" type="button">다시 불러오기</button></div>';
+    }
+  }
+
+  /* ---------- 교인 전화번호 찾기: 누를 때만 phonebook.js 를 불러옴 (교적앱 계정으로 따로 로그인) ---------- */
+  const addon = (file, name) => window[name] ? Promise.resolve(window[name]) : new Promise((ok, no) => {
+    const el = document.createElement('script');
+    el.src = file + '?v=' + V; el.onload = () => ok(window[name]); el.onerror = () => { el.remove(); no(new Error('load')); };
+    document.head.appendChild(el);
+  });
+  const phonebook = () => addon('phonebook.js', 'JJC_PHONEBOOK');
+  const openPhonebook = () => phonebook().then(p => p.open()).catch(() => toast('인터넷 연결을 확인한 뒤 다시 해 주세요'));
+
+  // 우리 목장 출석 체크: 목장 링크를 아직 등록하지 않았으면 먼저 등록
+  function openMokcheck() {
+    if (!mokjaKey() && !mokjaRegister()) return;
+    addon('mokcheck.js', 'JJC_MOKCHECK').then(m => m.open(mokjaKey())).catch(() => toast('인터넷 연결을 확인한 뒤 다시 해 주세요'));
+  }
+
+  const openMokstat = () => addon('mokcheck.js', 'JJC_MOKCHECK').then(m => m.status(showSummary)).catch(() => toast('인터넷 연결을 확인한 뒤 다시 해 주세요'));
+
+  /* ---------- 목자 앱: 목장 열쇠는 이 폰에만 저장 ---------- */
+  function mokjaKeyFrom(text) {
+    const t = String(text || '').trim();
+    const m = /[?&]k=([A-Za-z0-9]{6,32})/.exec(t);
+    if (m) return m[1];
+    return /^[A-Za-z0-9]{6,32}$/.test(t) ? t : '';
+  }
+  function mokjaRegister() {
+    const v = prompt('카톡으로 받은 "우리 목장 앱" 링크를 붙여 넣어 주세요.\n(이 폰에만 저장됩니다)');
+    if (v == null) return false;
+    const k = mokjaKeyFrom(v);
+    if (!k) { toast('링크를 다시 확인해 주세요'); return false; }
+    try { localStorage.setItem('jjc_mokja_key', k); } catch (e) {} renderStaff(); toast('등록했어요');
+    return true;
+  }
+  function mokjaOpen() {
+    let k = mokjaKey();
+    if (!k) { if (!mokjaRegister()) return; k = mokjaKey(); }
+    const a = findApp('mokja');
+    location.href = a.url + '?k=' + encodeURIComponent(k);
+  }
+
+  /* ---------- 내 교인 카드: 사진은 이 폰에만 저장 ---------- */
+  const getPhoto = () => store.get('jjc_photo', '');
+  function readPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const W = 480, H = 600, c = document.createElement('canvas'); c.width = W; c.height = H;
+        const x = c.getContext('2d'), r = Math.max(W / img.width, H / img.height), w = img.width * r, h = img.height * r;
+        x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+        URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('read')); };
+      img.src = url;
+    });
+  }
+  function photoHtml(initial) {
+    const p = getPhoto();
+    return p ? '<img src="' + p + '" alt="내 사진">' : '<span>' + esc(initial || '?') + '</span>';
+  }
+  function renderCard() {
+    if (!profile) return;
+    const ini = (profile.name || '?').trim().charAt(0);
+    $('photoThumb').innerHTML = photoHtml(ini); $('btnProfile').innerHTML = photoHtml(ini);
+    $('meTitle').textContent = profile.name + (profile.mokjang === '교역자' ? ' 님' : ' 성도'); $('meSub').textContent = profile.mokjang;
+    $('btnPhotoDel').hidden = !getPhoto();
+    $('btnPhotoUndo').hidden = !store.get('jjc_photo_prev', '');
+    $('idcPhoto').innerHTML = photoHtml(ini);
+    $('idcName').textContent = profile.name + (profile.mokjang === '교역자' ? ' 님' : ' 성도');
+    $('idcMok').textContent = profile.mokjang;
+  }
+  let cardTimer = null;
+  function tickCard() {
+    $('idcTime').textContent = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'long', timeStyle: 'medium' }).format(new Date());
+  }
+  function openCard() {
+    renderCard(); tickCard(); clearInterval(cardTimer); cardTimer = setInterval(tickCard, 1000);
+    $('cardModal').hidden = false;
+    refreshCardStatus();
+  }
+  function closeCard() { clearInterval(cardTimer); $('cardModal').hidden = true; }
+
+  /* ---------- 교인 카드 "교회 확인" (CARD_VERIFY가 켜졌을 때만) ---------- */
+  const NOTE_DEFAULT = '장유중앙교회 안에서 쓰는 교인 카드입니다.<br>공식 신분증이 아니며, 교회의 확인을 받은 카드가 아닙니다.';
+  async function cardHash() { return (await sha('card:' + getPhoto())).slice(0, 24); }
+  function fmtDate(d) { return String(d || '').replace(/-/g, '.'); }
+  function setCardUi(badge, tone, action, note) {
+    const b = $('idcBadge'), a = $('cardAction');
+    b.hidden = !badge; b.className = 'idc-badge ' + (tone || ''); b.textContent = badge || '';
+    a.hidden = !action; a.innerHTML = action || '';
+    $('cardNote').innerHTML = note || NOTE_DEFAULT;
+  }
+  async function cardCall(method, payload) {
+    return method === 'GET' ? gasGet(payload) : gasPost(payload);
+  }
+  function applyCardStatus(st, date) {
+    if (st === '확인됨') setCardUi('교회 확인 완료 · ' + fmtDate(date), 'ok', '', '교회(목회자)가 직접 만나 확인한 카드입니다.<br>확인 후 1년 동안 유효하며, 사진을 바꾸면 다시 확인받아야 합니다.');
+    else if (st === '대기') setCardUi('확인 대기 중', 'wait', '', '확인 요청을 보냈어요. 교역자를 만나 이 카드의 사진과 얼굴을 확인받으면 완료됩니다.');
+    else setCardUi('', '', '<button id="btnCardReq" class="btn primary big" type="button">교회 확인 요청' + (st === '만료' ? ' (기간이 지났어요)' : '') + '</button>',
+      '교역자가 직접 만나 사진과 얼굴을 확인하면 "교회 확인 완료"가 붙습니다. 사진은 서버로 보내지 않습니다.');
+  }
+  async function refreshCardStatus() {
+    if (!CFG.CARD_VERIFY) { setCardUi('', '', '', ''); return; }
+    if (!CFG.GAS_URL) { setCardUi('', '', '', '구글 시트가 연결되면 사용할 수 있어요.'); return; }
+    if (!getPhoto()) { setCardUi('', '', '', '먼저 내 정보에서 사진을 등록해 주세요.'); return; }
+    const hash = await cardHash();
+    setCardUi('확인 중…', 'wait', '', '');
+    try {
+      const d = await cardCall('GET', { action: 'card_status', name: profile.name, phone4: profile.phone4, hash });
+      if (!d.ok) throw new Error(d.error);
+      if (d.status === '확인됨') store.set('jjc_card_ok', { hash, date: d.date }); else store.del('jjc_card_ok');
+      applyCardStatus(d.status, d.date);
+    } catch (e) {
+      const c = store.get('jjc_card_ok', null);
+      if (c && c.hash === hash) setCardUi('교회 확인 완료 · ' + fmtDate(c.date) + ' (오프라인)', 'ok', '', '인터넷이 연결되면 다시 확인합니다.');
+      else setCardUi('', '', '', '확인 상태를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.');
+    }
+  }
+  async function requestCardCheck() {
+    const hash = await cardHash();
+    try {
+      const d = await cardCall('POST', { action: 'card_request', name: profile.name, mokjang: profile.mokjang, phone4: profile.phone4, hash });
+      if (!d.ok) throw new Error(d.error);
+      applyCardStatus(d.status, d.date); toast('확인 요청을 보냈어요');
+    } catch (e) { toast('요청하지 못했어요. 인터넷을 확인해 주세요'); }
+  }
+
+  /* 목회자 PIN: 확인 대기 · 확인된 목록 */
+  async function loadCardAdmin() {
+    const box = $('cardAdmin'); if (!box) return;
+    box.innerHTML = '<div class="card"><h2>교인 카드 확인</h2><p class="muted small">불러오는 중…</p></div>';
+    if (!CFG.GAS_URL) { box.innerHTML = '<div class="card"><h2>교인 카드 확인</h2><p class="muted small">구글 시트 연결 후 사용할 수 있어요.</p></div>'; return; }
+    try {
+      const d = await cardCall('GET', { action: 'card_list', pin: sessionStorage.getItem('jjc_pin') || '' });
+      if (!d.ok) throw new Error(d.error);
+      const row = (x, op, label) => '<li><div><b>' + esc(x.name) + '</b> <span class="muted small">' + esc(x.mokjang) + ' · ' + esc(x.phone4) + '</span><div class="muted small">' +
+        (op === 'approve' ? '요청 ' + fmtDate(x.requested) : (x.status === '만료' ? '만료 · 확인 ' : '확인 ') + fmtDate(x.approved)) + '</div></div>' +
+        '<button type="button" class="btn ' + (op === 'approve' ? 'primary' : 'danger-soft') + '" data-card-op="' + op + '" data-n="' + esc(x.name) + '" data-p="' + esc(x.phone4) + '" data-h="' + esc(x.hash) + '" data-m="' + esc(x.mokjang) + '">' + label + '</button></li>';
+      box.innerHTML = '<div class="card"><h2>교인 카드 확인</h2>' +
+        '<p class="muted small" style="margin:-4px 0 10px">성도님을 직접 만나, 폰 카드의 사진과 얼굴이 같은지 보고 승인해 주세요.</p>' +
+        '<div class="sub-h">확인 대기 ' + d.pending.length + '명</div><ul class="card-list">' + (d.pending.map(x => row(x, 'approve', '승인')).join('') || '<li class="muted small">대기 중인 요청이 없어요</li>') + '</ul>' +
+        '<div class="sub-h">확인된 분 ' + d.confirmed.length + '명 <span class="muted small">(유효 ' + d.validDays + '일)</span></div><ul class="card-list">' + (d.confirmed.map(x => row(x, 'revoke', '해제')).join('') || '<li class="muted small">아직 없어요</li>') + '</ul>' +
+        '<button type="button" class="btn" id="btnCardAdminRefresh">새로고침</button></div>';
+    } catch (e) { box.innerHTML = '<div class="card"><h2>교인 카드 확인</h2><p class="err">불러오지 못했어요. ' + esc(netMsg(e)) + '</p><button type="button" class="btn" id="btnCardAdminRefresh">다시 불러오기</button></div>'; }
+  }
+  async function cardAdminOp(btn) {
+    const op = btn.dataset.cardOp;
+    if (op === 'revoke' && !confirm(btn.dataset.n + ' 님의 교회 확인을 해제할까요?')) return;
+    if (op === 'approve' && !confirm(btn.dataset.n + ' 님을 직접 만나 사진과 얼굴을 확인하셨나요?')) return;
+    btn.disabled = true;
+    try {
+      const d = await cardCall('POST', { action: 'card_approve', pin: sessionStorage.getItem('jjc_pin') || '', op, name: btn.dataset.n, mokjang: btn.dataset.m, phone4: btn.dataset.p, hash: btn.dataset.h });
+      if (!d.ok) throw new Error(d.error);
+      toast(op === 'approve' ? '승인했어요' : '해제했어요');
+    } catch (e) { toast('처리하지 못했어요: ' + e.message); }
+    loadCardAdmin();
+  }
+
+  /* ---------- 목회자 전용: 앱 관리 (추가 · 고치기 · 숨기기 · 삭제) ---------- */
+  const SEC_NAME = { worship: '예배 · 말씀', grow: '양육 · 동아리', season: '절기 · 전도', staff: '사역자·목자', pastor: '목회자 전용' };
+  let appForm = null;   // {id, builtin, place}
+  const inBase = id => !!(BASE && (BASE.sections.some(s => s.items.some(a => a.id === id)) || BASE.staff.items.some(a => a.id === id)));
+  function adminView() {
+    const out = mergeApps(BASE, ADMIN_ROWS, true);
+    const groups = out.sections.map(s => ({ key: s.id, items: s.items }))
+      .concat([{ key: 'staff', items: out.staff.items.filter(a => a.role !== 'pastor') }, { key: 'pastor', items: out.staff.items.filter(a => a.role === 'pastor') }]);
+    return groups;
+  }
+  function findAdminItem(id) {
+    for (const g of adminView()) { const a = g.items.find(x => x.id === id); if (a) return { a, place: g.key }; }
+    return null;
+  }
+  function rowOf(a, place, status) {
+    return {
+      id: a.id, section: SEC_NAME[place] && place !== 'staff' && place !== 'pastor' ? place : '',
+      target: place === 'staff' || place === 'pastor' ? place : 'all',
+      icon: a.icon || '📱', title: a.title, desc: a.desc || '', url: a.url || '',
+      open: a.open && a.open !== '2000-01-01' ? a.open : '', close: a.close || '', status
+    };
+  }
+  async function appPost(payload) {
+    const d = await gasPost(Object.assign({ pin: pinNow() }, payload));
+    if (!d.ok) throw new Error(d.error || '실패');
+    return d;
+  }
+  async function loadAppAdmin() {
+    const box = $('appAdmin'); if (!box) return;
+    if (!CFG.GAS_URL) { box.innerHTML = '<div class="card"><h2>앱 관리</h2><p class="muted small">구글 시트(GAS_URL)가 연결되면 쓸 수 있어요.</p></div>'; return; }
+    box.innerHTML = '<div class="card"><h2>앱 관리</h2><p class="muted small">불러오는 중…</p></div>';
+    try {
+      const d = await sheetGet({ action: 'apps_all', pin: pinNow() });
+      if (!d.ok) throw new Error(d.error || '실패');
+      if (!Array.isArray(d.items)) throw new Error('구글 시트 코드(Code.gs)를 새 버전으로 배포해 주세요');
+      ADMIN_ROWS = d.items;
+      renderAppAdmin();
+    } catch (e) { box.innerHTML = '<div class="card"><h2>앱 관리</h2><p class="err">불러오지 못했어요. ' + esc(netMsg(e)) + '</p><button type="button" class="btn" data-app-op="reload">다시 불러오기</button></div>'; }
+  }
+  function renderAppAdmin() {
+    const box = $('appAdmin'); if (!box) return;
+    const li = a => {
+      const plain = !!(a.special || a.options);
+      const showNow = a._hidden || ('open' in a && !a.open);
+      const tags = (a._hidden ? '<span class="tag off">숨김</span>' : (!isOpen(a) ? '<span class="tag wait">기간 아님</span>' : '')) +
+        (a._src === 'sheet' ? '<span class="tag">' + (a._new ? '내가 추가' : '고침') + '</span>' : '');
+      const ic = iconHtml(a);
+      const ops = plain ? '<div class="muted small" style="margin-top:6px">기본 기능이 들어 있는 앱이라 코드로 관리해요</div>' :
+        '<div class="app-ops"><button type="button" class="btn" data-app-op="edit" data-id="' + esc(a.id) + '">고치기</button>' +
+        '<button type="button" class="btn" data-app-op="toggle" data-id="' + esc(a.id) + '">' + (showNow ? '보이기' : '숨기기') + '</button>' +
+        (a._src === 'sheet' ? '<button type="button" class="btn danger-soft" data-app-op="del" data-id="' + esc(a.id) + '">' + (a._new ? '삭제' : '원래대로') + '</button>' : '') + '</div>';
+      return '<div class="app-li' + (a._hidden ? ' off' : '') + '"><div class="t">' + ic + '<div><div class="nm">' + esc(a.title) + tags + '</div><div class="muted small">' + esc(a.url ? a.url.replace(/^https:\/\//, '').slice(0, 44) : '주소 없음 (준비 중으로 보임)') + '</div></div></div>' + ops + '</div>';
+    };
+    box.innerHTML = '<div class="card"><h2>앱 관리</h2>' +
+      '<p class="muted small" style="margin:-4px 0 10px">교인 홈에 보이는 앱을 여기서 바로 추가하고 고칠 수 있어요. 저장하면 성도님들 폰에도 곧 나타납니다.</p>' +
+      '<button type="button" class="btn primary big" data-app-op="new" style="margin-top:0">＋ 새 앱 추가</button>' +
+      adminView().filter(g => g.items.length).map(g => '<div class="sub-h">' + esc(SEC_NAME[g.key] || g.key) + '</div>' + g.items.map(li).join('')).join('') + '</div>';
+  }
+  let afPic = '';
+  function showPicPrev(fileImg) {
+    const box = $('afPicPrev'), src = afPic || fileImg;
+    box.innerHTML = src ? '<img src="' + esc(src) + '" alt="">' : esc($('afIcon').value.trim() || '📱');
+    $('afPicDel').hidden = !afPic;
+  }
+  function picToIcon(file) {
+    return new Promise((ok, no) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        URL.revokeObjectURL(url);
+        const S = 128, c = document.createElement('canvas'); c.width = S; c.height = S;
+        const g = c.getContext('2d'), side = Math.min(im.naturalWidth, im.naturalHeight);
+        const sx = (im.naturalWidth - side) / 2, sy = (im.naturalHeight - side) / 2;
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(im, sx, sy, side, side, 0, 0, S, S);
+        let d = c.toDataURL('image/webp', 0.86);
+        if (!/^data:image\/webp/.test(d) || d.length > 40000) d = c.toDataURL('image/png');
+        if (d.length > 40000) { g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, S, S); d = c.toDataURL('image/jpeg', 0.85); }
+        if (d.length > 40000) return no(new Error('그림이 너무 복잡해요. 다른 그림을 골라 주세요'));
+        ok(d);
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); no(new Error('그림 파일을 읽지 못했어요')); };
+      im.src = url;
+    });
+  }
+  function afErr(msg) { const e = $('afErr'); e.hidden = !msg; e.textContent = msg || ''; }
+  function openAppForm(item, place) {
+    appForm = item ? { id: item.id, builtin: inBase(item.id), place } : { id: '', builtin: false, place: 'grow' };
+    $('afHead').textContent = item ? '앱 고치기' : '새 앱 추가';
+    $('afTitle').value = item ? item.title : ''; $('afDesc').value = item ? (item.desc || '') : '';
+    $('afUrl').value = item ? (item.url || '') : '';
+    afPic = item && isPic(item.icon) ? item.icon : '';
+    $('afIcon').value = item && !isPic(item.icon) ? (item.icon || '') : '';
+    $('afPicFile').value = ''; showPicPrev(item && !afPic && item.img ? item.img : '');
+    $('afSection').value = appForm.place; $('afSection').disabled = false;
+    const op = item && item.open && item.open !== '2000-01-01' ? item.open : '', cl = item && item.close ? item.close : '';
+    $('afPeriod').checked = !!(op || cl); $('afDates').hidden = !$('afPeriod').checked;
+    $('afOpen').value = op; $('afCloseDate').value = cl;
+    afErr(''); $('afSave').disabled = false; $('appModal').hidden = false; $('afTitle').focus();
+  }
+  async function saveAppForm() {
+    const title = $('afTitle').value.trim(), url = $('afUrl').value.trim(), period = $('afPeriod').checked;
+    const op = period ? $('afOpen').value : '', cl = period ? $('afCloseDate').value : '';
+    if (!title) return afErr('앱 이름을 적어 주세요');
+    if (url && !/^https:\/\/\S{4,}$/.test(url)) return afErr('주소는 https:// 로 시작해야 해요');
+    if (period && !op && !cl) return afErr('기간을 정하려면 여는 날이나 닫는 날을 골라 주세요');
+    if (op && cl && cl < op) return afErr('닫는 날이 여는 날보다 빨라요');
+    const place = $('afSection').value, prev = appForm.id ? findAdminItem(appForm.id) : null;
+    const row = {
+      id: appForm.id, section: place === 'staff' || place === 'pastor' ? '' : place, target: place === 'staff' || place === 'pastor' ? place : 'all',
+      icon: afPic || $('afIcon').value.trim() || '📱', title, desc: $('afDesc').value.trim(), url, open: op, close: cl,
+      status: prev && prev.a._hidden ? '숨김' : '공개'
+    };
+    if (prev && (prev.place === 'staff' || prev.place === 'pastor') && row.target === 'all' && !confirm('"' + title + '" 앱이 성도님 모두에게 보이게 돼요. 계속할까요?')) return;
+    afErr(''); $('afSave').disabled = true;
+    try {
+      await appPost({ action: 'app_save', app: row });
+      $('appModal').hidden = true; toast('저장했어요');
+      await refreshSheetApps(true);
+    } catch (e) { afErr('저장하지 못했어요: ' + e.message); $('afSave').disabled = false; }
+  }
+  async function appOp(btn) {
+    const op = btn.dataset.appOp, id = btn.dataset.id;
+    if (op === 'reload') { loadAppAdmin(); return; }
+    if (op === 'new') { openAppForm(null); return; }
+    const it = findAdminItem(id); if (!it) return;
+    if (op === 'edit') { openAppForm(it.a, it.place); return; }
+    btn.disabled = true;
+    try {
+      if (op === 'toggle') {
+        const showNow = it.a._hidden || ('open' in it.a && !it.a.open);
+        await appPost({ action: 'app_save', app: rowOf(it.a, it.place, showNow ? '공개' : '숨김') });
+        toast(showNow ? '홈에 보이게 했어요' : '홈에서 숨겼어요');
+      } else if (op === 'del') {
+        if (!confirm(it.a._new ? '"' + it.a.title + '" 앱을 목록에서 지울까요?' : '"' + it.a.title + '" 를 고치기 전 원래 모습으로 되돌릴까요?')) { btn.disabled = false; return; }
+        await appPost({ action: 'app_delete', id });
+        toast(it.a._new ? '지웠어요' : '원래대로 되돌렸어요');
+      }
+      await refreshSheetApps(true);
+    } catch (e) { toast('처리하지 못했어요: ' + e.message); btn.disabled = false; }
+  }
+
+  /* ---------- 교적부에서 내 이름·사진 불러오기 ----------
+     읽기 전용: memberCards 문서 "한 건"만 getDoc 합니다. (목록 읽기·쓰기·로그인 없음)
+     입력한 이름·번호는 저장하지 않고, 찾은 이름·사진만 이 폰에 기억합니다. */
+  const FB_V = '10.12.2';
+  let _cardsDb = null, lkFails = 0, lkLockUntil = 0;
+  const JPEG_URL = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
+  async function cardsDb() {
+    if (_cardsDb) return _cardsDb;
+    const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/' + FB_V + '/firebase-app.js');
+    const { getFirestore } = await import('https://www.gstatic.com/firebasejs/' + FB_V + '/firebase-firestore.js');
+    let app = getApps().find(a => a.name === 'gyojeok-cards');
+    if (!app) {
+      app = initializeApp(CFG.FIREBASE_CARDS, 'gyojeok-cards');
+      // 앱 확인(App Check): 카드를 찾을 때만 붙여 확인 횟수를 아낍니다. 지금은 표시만 붙이고 막지 않습니다.
+      // 실제 주소(github.io)에서만 붙이며, 실패해도 카드 찾기는 그대로 됩니다.
+      if (CFG.APP_CHECK_KEY && /\.github\.io$/.test(location.hostname)) {
+        try {
+          const ac = await import('https://www.gstatic.com/firebasejs/' + FB_V + '/firebase-app-check.js');
+          ac.initializeAppCheck(app, { provider: new ac.ReCaptchaEnterpriseProvider(CFG.APP_CHECK_KEY), isTokenAutoRefreshEnabled: false });
+        } catch (e) { console.warn('앱 확인(App Check)을 붙이지 못했습니다:', e); }
+      }
+    }
+    _cardsDb = getFirestore(app);
+    return _cardsDb;
+  }
+  // 문서 ID = SHA-256( NFC 정규화 → 공백 제거한 이름 + "|" + 번호 뒤 4자리 )
+  async function memberCardId(nameInput, phoneInput) {
+    const name = String(nameInput || '').normalize('NFC').replace(/\s+/g, '');
+    const digits = String(phoneInput || '').replace(/\D/g, '');
+    if (!name || digits.length < 4) return null;
+    return sha(name + '|' + digits.slice(-4));
+  }
+  async function findMyCard(nameInput, phoneInput) {
+    const id = await memberCardId(nameInput, phoneInput);
+    if (!id) return { ok: false, reason: 'input' };
+    try {
+      const { doc, getDoc } = await import('https://www.gstatic.com/firebasejs/' + FB_V + '/firebase-firestore.js');
+      const snap = await getDoc(doc(await cardsDb(), 'memberCards', id));
+      if (!snap.exists()) return { ok: false, reason: 'notfound' };
+      const d = snap.data() || {};
+      const photo = typeof d.photo === 'string' && JPEG_URL.test(d.photo) ? d.photo : '';
+      return { ok: true, id, name: String(d.name || '').slice(0, 50), photo, mokjang: typeof d.mokjang === 'string' ? d.mokjang.slice(0, 30) : '' };
+    } catch (e) {
+      return { ok: false, reason: /unavailable/.test(String(e && e.code)) || !navigator.onLine ? 'offline' : 'error' };
+    }
+  }
+  const getRemote = () => store.get('jjc_remote', null);
+  function renderLookup(msg, isErr) {
+    const m = $('lkMsg'); m.hidden = !msg; m.textContent = msg || ''; m.className = 'lk-msg' + (isErr ? ' err' : '');
+    const r = getRemote();
+    $('lkResult').innerHTML = r
+      ? '<div class="lk-found"><div class="lk-ph">' + (r.photo ? '<img src="' + r.photo + '" alt="">' : '<span>' + esc((r.name || '?').charAt(0)) + '</span>') + '</div>' +
+        '<div><b>' + esc(r.name) + '</b><div class="muted small">교적부에서 찾았어요</div></div></div>' +
+        (r.photo ? '<button type="button" id="lkUse" class="btn primary big">이 사진을 내 카드 사진으로 쓰기</button>' : '<p class="muted small">교적부에 등록된 사진이 없어요.</p>') +
+        '<button type="button" id="lkClear" class="btn link">내 정보 다시 찾기 (지우기)</button>'
+      : '';
+  }
+  function openLookup() { $('lkName').value = ''; $('lkPhone').value = ''; renderLookup(''); $('lookupModal').hidden = false; }
+  async function submitLookup(e) {
+    e.preventDefault();
+    const wait = Math.ceil((lkLockUntil - Date.now()) / 1000);
+    if (wait > 0) { renderLookup('잠시 뒤에 다시 해 주세요. (' + wait + '초)', true); return; }
+    const name = $('lkName').value, phone = $('lkPhone').value;
+    $('lkGo').disabled = true; renderLookup('찾는 중…');
+    const r = await findMyCard(name, phone);
+    $('lkGo').disabled = false; $('lkPhone').value = '';                      // 번호는 바로 지움
+    if (r.ok) {
+      lkFails = 0; store.set('jjc_remote', { name: r.name, photo: r.photo }); renderLookup('');
+    } else if (r.reason === 'input') {
+      renderLookup('이름과 번호 뒤 4자리를 입력해 주세요.', true);
+    } else if (r.reason === 'offline') {
+      renderLookup('인터넷 연결을 확인해 주세요.', true);
+    } else {
+      if (++lkFails >= 5) { lkFails = 0; lkLockUntil = Date.now() + 30000; }
+      renderLookup(r.reason === 'notfound'
+        ? '이름과 번호 뒤 4자리를 다시 확인해 주세요. 계속 안 되면 교회 사무실에 문의해 주세요.'
+        : '불러오지 못했어요. 잠시 뒤 다시 해 주세요.', true);
+    }
+  }
+
+  /* ---------- 처음 등록 = 교적 확인 (로그인) ----------
+     성명 + 휴대폰 뒤 4자리를 교적부(memberCards)에서 확인합니다. 한 번 확인되면 다음부터는 바로 들어옵니다. */
+  const verifyOn = () => !!(CFG.CARDS_LOOKUP && CFG.FIREBASE_CARDS);
+  const MSG_NOTFOUND = '이름과 휴대폰 번호 뒤 4자리를 다시 확인해 주세요. 계속 안 되면 교회 사무실에 문의해 주세요.';
+  const MSG_OFFLINE = '인터넷 연결을 확인한 뒤 다시 눌러 주세요.';
+  const normTxt = s => String(s || '').trim().normalize('NFC');
+  const normName = s => String(s || '').normalize('NFC').replace(/\s+/g, '');
+  const last4 = s => String(s || '').replace(/\D/g, '').slice(-4);
+  const mokjangIn = m => CFG.MOKJANGS.find(x => normTxt(x) === normTxt(m) && normTxt(m) !== '') || '';
+  function failMsg(r) {
+    if (r.reason === 'notfound') return MSG_NOTFOUND;
+    if (r.reason === 'input') return '이름과 숫자 4자리를 확인해 주세요.';
+    if (r.reason === 'wait') return '잠시 뒤에 다시 해 주세요. (' + r.wait + '초)';
+    return MSG_OFFLINE;                       // offline / error
+  }
+  // 화면 쪽 가벼운 방지: 잇달아 5번 틀리면 30초 쉼
+  async function guardedFind(n, p) {
+    const wait = Math.ceil((lkLockUntil - Date.now()) / 1000);
+    if (wait > 0) return { ok: false, reason: 'wait', wait };
+    const r = await findMyCard(n, p);
+    if (r.ok) lkFails = 0;
+    else if (r.reason === 'notfound' || r.reason === 'error') { if (++lkFails >= 5) { lkFails = 0; lkLockUntil = Date.now() + 30000; } }
+    return r;
+  }
+  let obMode = 'first', obCard = null, pinFails = 0, pinLockUntil = 0;
+  function obMsg(t, err) { const m = $('obMsg'); m.hidden = !t; m.textContent = t || ''; m.className = 'lk-msg' + (err ? ' err' : ''); }
+  function obShow(stage) {
+    $('obForm').hidden = stage !== 1; $('obStep2').hidden = stage !== 2;
+    $('obStaffPin').hidden = stage !== 'pin'; $('obStaffForm').hidden = stage !== 'staff';
+    $('obStaffLink').hidden = stage !== 1 || obMode !== 'first';
+    $('obBack').hidden = stage !== 'pin' && stage !== 'staff';
+    $('obLead').hidden = stage !== 1;
+  }
+  function openOnboard(mode) {
+    obMode = mode; obCard = null;
+    $('main').hidden = true; $('onboard').hidden = false;
+    $('obName').value = mode === 'reverify' && profile ? profile.name : '';
+    $('obPhone').value = mode === 'reverify' && profile ? profile.phone4 : '';
+    $('obLater').hidden = mode !== 'reverify';
+    $('obPending').hidden = !(mode === 'first' && pendingCheckin);
+    obMsg(''); obShow(1);
+  }
+  function saveProfile(p) { profile = p; store.set('jjc_profile', profile); }
+  function startMain() { showMain(); $('installSlot').appendChild($('installBar')); $('verifyBand').hidden = true; window.scrollTo(0, 0); }
+  async function obVerify(e) {
+    e.preventDefault();
+    const name = $('obName').value.trim(), ph = $('obPhone').value.trim();
+    if (!name || !/^\d{4}$/.test(ph)) { obMsg('이름과 숫자 4자리를 확인해 주세요.', true); return; }
+    if (!verifyOn()) { obCard = { name, photo: '', mokjang: '', id: '', phone4: ph }; obStage2(); return; }   // 교적 확인을 꺼 둔 경우
+    $('obGo').disabled = true; obMsg('확인하는 중…');
+    const r = await guardedFind(name, ph);
+    $('obGo').disabled = false;
+    if (!r.ok) { obMsg(failMsg(r), true); return; }
+    obCard = { id: r.id, name: r.name || name, photo: r.photo, mokjang: r.mokjang, phone4: last4(ph) };
+    store.set('jjc_remote', { name: obCard.name, photo: obCard.photo });
+    if (obMode === 'reverify') {
+      applyVerified(obCard);
+      $('onboard').hidden = true; $('main').hidden = false; toast('교적 확인이 끝났어요');
+      return;
+    }
+    obStage2();
+  }
+  function obStage2() {
+    const sel = $('obMokjang');
+    sel.innerHTML = '<option value="">목장을 골라 주세요</option>' + CFG.MOKJANGS.map(m => '<option>' + esc(m) + '</option>').join('');
+    const hit = mokjangIn(obCard.mokjang);                     // 교적의 목장이 앱 목록에 있으면 미리 골라 둠
+    sel.value = hit;
+    $('obPhoto').innerHTML = obCard.photo ? '<img src="' + obCard.photo + '" alt="">' : '<span>' + esc((obCard.name || '?').charAt(0)) + '</span>';
+    $('obWelcome').textContent = obCard.name + ' 성도님, 반갑습니다';
+    obMsg(hit ? '' : '소속 목장을 골라 주세요.');
+    obShow(2);
+  }
+  function obFinish(e) {
+    e.preventDefault();
+    const mok = $('obMokjang').value;
+    if (!mok) { obMsg('소속 목장을 골라 주세요.', true); return; }
+    const p = { name: obCard.name, mokjang: mok, phone4: obCard.phone4 };
+    if (obCard.id) { p.verified = obCard.id; p.verifiedAt = new Date().toISOString(); }
+    saveProfile(p); startMain();
+  }
+  // 교적에 확인된 내용을 프로필에 반영 (이름은 교적 이름으로, 목장이 비어 있으면 채움)
+  function applyVerified(card) {
+    const p = Object.assign({}, profile, { name: card.name || profile.name, verified: card.id, verifiedAt: new Date().toISOString() });
+    if (!p.mokjang) p.mokjang = mokjangIn(card.mokjang);
+    saveProfile(p); renderHome(); renderMe(); renderCard();
+    $('verifyBand').hidden = true; store.del('jjc_vcheck'); store.del('jjc_vband');
+  }
+  // 교역자 도움으로 등록 (기존 PIN)
+  async function obStaffPin(e) {
+    e.preventDefault();
+    const wait = Math.ceil((pinLockUntil - Date.now()) / 1000);
+    if (wait > 0) { obMsg('잠시 뒤에 다시 해 주세요. (' + wait + '초)', true); return; }
+    const pin = $('obPin').value.trim();
+    obMsg('확인하는 중…');
+    const res = await askPin(pin);
+    if (res.role) {
+      pinFails = 0; $('obPin').value = '';
+      $('osMokjang').innerHTML = '<option value="">소속을 골라 주세요</option>' + CFG.MOKJANGS.map(m => '<option>' + esc(m) + '</option>').join('');
+      obMsg(''); obShow('staff'); return;
+    }
+    $('obPin').value = '';
+    if (++pinFails >= 5) { pinFails = 0; pinLockUntil = Date.now() + 30000; }
+    obMsg(res.err, true);
+  }
+  function obStaffRegister(e) {
+    e.preventDefault();
+    const name = $('osName').value.trim(), mok = $('osMokjang').value, ph = $('osPhone').value.trim();
+    if (!name || !mok || !/^\d{4}$/.test(ph)) { obMsg('성명, 소속, 숫자 4자리를 확인해 주세요.', true); return; }
+    saveProfile({ name, mokjang: mok, phone4: ph, verified: 'staff', verifiedAt: new Date().toISOString() });
+    startMain();
+  }
+  // 이미 쓰고 있는 분(verified 없음): 평소처럼 들어가고, 뒤에서 조용히 한 번 확인
+  async function silentVerify() {
+    if (!verifyOn() || !profile) return;
+    const v = profile.verified;
+    if (v && v !== 'staff') return;
+    const today = kst().date, last = store.get('jjc_vcheck', null);
+    if (last && last.date === today && last.res === 'notfound') return;      // 오늘 이미 못 찾았으면 다시 부르지 않음
+    const r = await findMyCard(profile.name, profile.phone4);
+    if (r.ok) { applyVerified(r); return; }
+    if (r.reason === 'notfound') {
+      store.set('jjc_vcheck', { date: today, res: 'notfound' });
+      if (!v && store.get('jjc_vband', '') !== today) { store.set('jjc_vband', today); $('verifyBand').hidden = false; }   // 띠는 하루 한 번
+    }
+    // offline / error / input 이면 아무것도 하지 않고 다음에 다시 시도
+  }
+  // 내 정보 저장: 이름이나 뒤 4자리를 바꾸면 다시 확인, 목장만 바꾸면 확인 없이
+  async function saveMe(e) {
+    e.preventDefault();
+    const m = $('meMsg'); const say = (t, err) => { m.hidden = !t; m.textContent = t || ''; m.className = 'lk-msg' + (err ? ' err' : ''); };
+    const name = $('meName').value.trim(), ph = $('mePhone').value.trim(), mok = $('meMokjang').value;
+    if (!name || !/^\d{4}$/.test(ph)) { say('이름과 숫자 4자리를 확인해 주세요.', true); return; }
+    const changed = normName(name) !== normName(profile.name) || ph !== profile.phone4;
+    let next;
+    if (changed && verifyOn()) {
+      $('meGo').disabled = true; say('확인하는 중…');
+      const r = await guardedFind(name, ph);
+      $('meGo').disabled = false;
+      if (!r.ok) { say(failMsg(r), true); return; }                 // 확인에 실패하면 저장하지 않음
+      next = { name: r.name || name, mokjang: mok, phone4: ph, verified: r.id, verifiedAt: new Date().toISOString() };
+    } else {
+      next = Object.assign({}, profile, { mokjang: mok });
+      if (changed) next.name = name, next.phone4 = ph;              // 교적 확인을 꺼 둔 경우
+    }
+    saveProfile(next); say(''); renderHome(); renderCard(); toast('저장했어요');
+    showTab('home');
+  }
+
+  /* ---------- 내 정보 ---------- */
+  function renderMe() {
+    $('meName').value = profile.name; fillMokjang($('meMokjang'), profile.mokjang); $('mePhone').value = profile.phone4;
+    $('famList').innerHTML = family.length
+      ? family.map((f, i) => '<li><span>' + esc(f.name) + (f.phone4 ? ' <span class="muted small">(' + esc(f.phone4) + ')</span>' : '') + '</span><button data-del="' + i + '" type="button">삭제</button></li>').join('')
+      : '<li class="muted small">아직 없어요</li>';
+    $('verLine').textContent = VERSION + (CFG.GAS_URL ? '' : ' · 연습 모드(시트 미연결)');
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    $('installHint').textContent = ios
+      ? '사파리 아래 공유 버튼(□↑) → "홈 화면에 추가"를 눌러 주세요.'
+      : '아래 버튼을 누르거나, 크롬 메뉴(⋮) → "홈 화면에 추가"를 눌러 주세요.';
+  }
+
+  /* ---------- 출석 보내기 ---------- */
+  function me() { return { name: profile.name, mokjang: profile.mokjang, phone4: profile.phone4 }; }
+  function buildPayload(people, loc) {
+    return { action: 'checkin', name: profile.name, mokjang: profile.mokjang, phone4: profile.phone4, loc,
+      companions: people.map(p => ({ name: p.name, mokjang: profile.mokjang, phone4: p.phone4 || '' })), scanTs: new Date().toISOString() };
+  }
+  // 연습 모드: 시트 없이 이 폰 안에서만 중복 검사
+  function demoSend(payload) {
+    const log = store.get('jjc_demo', []), now = Date.now(), t = kst(), svc = serviceOf();
+    const res = [{ name: payload.name, phone4: payload.phone4, self: true }].concat(payload.companions.map(c => ({ name: c.name, phone4: c.phone4 })))
+      .map(p => {
+        const dup = log.some(l => l.k === p.name + '|' + p.phone4 && l.d === t.date && l.s === svc && now - l.t < 5 * 60000);
+        if (!dup) log.push({ k: p.name + '|' + p.phone4, d: t.date, s: svc, t: now });
+        return { name: p.name, status: dup ? 'duplicate' : 'saved' };
+      });
+    store.set('jjc_demo', log.slice(-100));
+    return { ok: true, date: t.date, service: svc, results: res, demo: true };
+  }
+  async function send(payload) {
+    if (!CFG.GAS_URL) return demoSend(payload);
+    const d = await gasPost(payload, 15000);
+    if (!d.ok) throw new Error(d.error || '서버 오류');
+    return d;
+  }
+  async function doCheckin(people, loc) {
+    const payload = buildPayload(people, loc);
+    toast('출석을 보내는 중이에요…');
+    try {
+      const d = await send(payload);
+      afterSaved(d);
+    } catch (e) {
+      if (isNetErr(e) || !navigator.onLine) {      // 인터넷이 끊겼거나 서버가 느림 → 보관했다가 자동 재전송
+        queue.push(payload); store.set('jjc_queue', queue); renderHome();
+        toast(navigator.onLine ? '서버가 느려서 출석을 보관했어요. 자동으로 다시 보냅니다.' : '인터넷이 안 돼서 보관했어요. 연결되면 자동 전송됩니다.');
+        setTimeout(flushQueue, 60000);
+        showDone({ date: kst().date, service: serviceOf(), results: [{ name: profile.name, status: 'queued' }].concat(people.map(p => ({ name: p.name, status: 'queued' }))) });
+      } else { toast('출석 실패: ' + e.message); }
+    }
+  }
+  function afterSaved(d) {
+    const mine = d.results[0];
+    if (mine && (mine.status === 'saved' || mine.status === 'duplicate')) {
+      last = { date: d.date, service: d.service }; store.set('jjc_last', last);
+    }
+    renderHome(); showDone(d);
+  }
+  let flushing = false;
+  async function flushQueue() {
+    if (flushing || !queue.length || !CFG.GAS_URL || !navigator.onLine) return;
+    flushing = true;
+    const rest = [];
+    for (const p of queue) { try { await send(p); } catch (e) { rest.push(p); } }
+    flushing = false;
+    const sent = queue.length - rest.length;
+    queue = rest; store.set('jjc_queue', queue);
+    if (sent && profile) { renderHome(); toast('보관했던 출석 ' + sent + '건을 전송했어요'); }
+    if (rest.length) setTimeout(flushQueue, 60000);                   // 아직 남았으면 1분 뒤 다시
+  }
+  window.addEventListener('online', flushQueue);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flushQueue(); });
+
+  function showDone(d) {
+    stopScanner(); $('scanModal').hidden = true; $('confirmModal').hidden = true;
+    const allDup = d.results.every(r => r.status === 'duplicate');
+    const queued = d.results[0] && d.results[0].status === 'queued';
+    $('doneTitle').textContent = queued ? '출석 보관 완료' : allDup ? '이미 출석했어요' : '출석 완료!';
+    $('doneSub').textContent = d.date + ' · ' + d.service + (d.demo ? ' (연습 모드: 시트에 저장되지 않음)' : '');
+    $('doneList').innerHTML = d.results.map(r => '<li class="' + (r.status === 'duplicate' ? 'dup' : '') + '">' + esc(r.name) +
+      (r.status === 'duplicate' ? ' — 이미 출석됨' : r.status === 'queued' ? ' — 전송 대기' : ' ✓') + '</li>').join('');
+    $('doneModal').hidden = false;
+    if (!allDup) toast(queued ? '출석을 보관했어요' : '출석이 기록되었습니다 🙏');
+  }
+
+  /* ---------- QR 스캔 ---------- */
+  let scanner = null, scanning = false, tmp = [];
+  function companionChecks(container, withTmp) {
+    const list = family.concat(withTmp ? tmp : []);
+    container.innerHTML = list.map((f, i) => '<label class="ck"><input type="checkbox" data-i="' + i + '"> ' + esc(f.name) + (f.phone4 ? ' <span class="muted small">(' + esc(f.phone4) + ')</span>' : '') + '</label>').join('');
+    return list;
+  }
+  function chosen(container, list) {
+    return Array.from(container.querySelectorAll('input:checked')).map(c => list[+c.dataset.i]);
+  }
+  let scanList = [];
+  let qrLib = null;
+  const loadQr = () => window.Html5Qrcode ? Promise.resolve() : (qrLib = qrLib || new Promise((ok, no) => {
+    const el = document.createElement('script');
+    el.src = 'vendor/html5-qrcode.min.js'; el.onload = ok; el.onerror = () => { el.remove(); qrLib = null; no(new Error('load')); };
+    document.head.appendChild(el);
+  }));
+  let scanRun = 0;
+  async function openScanner() {
+    if (!$('scanModal').hidden) return;
+    const my = ++scanRun;
+    $('scanModal').hidden = false; tmp = [];
+    scanList = companionChecks($('compList'), true);
+    $('companions').hidden = !scanList.length;
+    $('scanMsg').textContent = '카메라를 여는 중이에요…';
+    try { await loadQr(); } catch (e) { if (my === scanRun) $('scanMsg').textContent = '인터넷 연결을 확인한 뒤 다시 열어 주세요.'; return; }
+    if (my !== scanRun) return;                                  // 불러오는 사이에 닫았으면 카메라를 켜지 않음
+    const sc = scanner = new Html5Qrcode('reader');
+    const box = (w, h) => { const n = Math.max(120, Math.floor(Math.min(w, h) * .72)); return { width: n, height: n }; };
+    sc.start({ facingMode: 'environment' }, { fps: 10, qrbox: box }, onScan, () => {})
+      .then(() => {
+        if (my !== scanRun) { sc.stop().then(() => sc.clear()).catch(() => {}); return; }   // 켜지는 사이에 닫았으면 바로 끔
+        scanning = true; $('scanMsg').textContent = '예배실에 붙은 QR을 네모 안에 맞춰 주세요';
+      })
+      .catch(() => {
+        if (my !== scanRun) return;
+        $('scanMsg').innerHTML = '카메라를 열 수 없어요. 폰 설정에서 카메라 허용을 확인하거나,<br>폰 기본 카메라로 예배실 QR을 찍어 주세요.';
+      });
+  }
+  function stopScanner() {
+    scanRun++;
+    if (scanner && scanning) { scanning = false; scanner.stop().then(() => scanner.clear()).catch(() => {}); }
+    scanner = null;
+  }
+  let scanBusy = false;
+  function parseQr(text) {
+    let loc = null;
+    try { const u = new URL(text); if (u.searchParams.get('action') === 'checkin') loc = u.searchParams.get('loc'); }
+    catch (e) { const m = /action=checkin&loc=([\w-]+)/.exec(text); if (m) loc = m[1]; }
+    return loc && CFG.LOCATIONS[loc] ? loc : null;
+  }
+  function onScan(text) {
+    if (scanBusy) return;
+    const loc = parseQr(text);
+    if (!loc) { $('scanMsg').textContent = '교회 출석 QR이 아니에요. 예배실 QR을 다시 비춰 주세요.'; return; }
+    scanBusy = true;
+    if (navigator.vibrate) navigator.vibrate(80);
+    const people = chosen($('compList'), scanList);
+    doCheckin(people, loc).finally(() => { scanBusy = false; });
+  }
+
+  // 폰 기본 카메라로 QR을 찍어 주소로 들어온 경우
+  function startUrlCheckin(loc) {
+    if (!CFG.LOCATIONS[loc]) loc = 'main_hall';
+    if (!family.length) { doCheckin([], loc); return; }       // 동반자 없으면 바로 출석
+    $('confirmModal').hidden = false;
+    const list = companionChecks($('cfList'), false);
+    $('cfGo').onclick = () => { const p = chosen($('cfList'), list); $('confirmModal').hidden = true; doCheckin(p, loc); };
+  }
+
+  /* ---------- 홈 화면 설치 안내 ---------- */
+  const UA = navigator.userAgent;
+  const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(UA);
+  const isKakao = /KAKAOTALK/i.test(UA);
+  const isSamsung = /SamsungBrowser/i.test(UA);
+  function installSteps() {
+    const here = location.origin + location.pathname;
+    if (isKakao && !isIOS) return '<p>카카오톡 안에서는 설치가 안 돼요. 아래 버튼으로 크롬에서 연 다음 설치해 주세요.</p>' +
+      '<a class="btn primary big" href="intent://' + here.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end">크롬으로 열기</a>';
+    if (isKakao) return '<ol><li>화면 아래(또는 위)의 <b>공유 · 더보기</b> 버튼을 누릅니다.</li><li><b>Safari로 열기</b>를 누릅니다.</li><li>사파리에서 아래 <b>공유(□↑)</b> → <b>홈 화면에 추가</b>를 누릅니다.</li></ol>';
+    if (isIOS) return '<ol><li>사파리 아래쪽 <b>공유(□↑)</b> 버튼을 누릅니다.</li><li>목록을 내려 <b>홈 화면에 추가</b>를 누릅니다.</li><li>오른쪽 위 <b>추가</b>를 누르면 끝!</li></ol><p class="muted small">크롬 등 다른 앱으로 열었다면 사파리로 다시 열어 주세요.</p>';
+    if (isSamsung) return '<ol><li>아래쪽 <b>메뉴(≡)</b>를 누릅니다.</li><li><b>현재 페이지 추가</b> → <b>홈 화면</b>을 누릅니다.</li><li><b>추가</b>를 누르면 끝!</li></ol>';
+    return '<ol><li>오른쪽 위 <b>메뉴(⋮)</b>를 누릅니다.</li><li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누릅니다.</li><li><b>설치</b>를 누르면 끝!</li></ol>';
+  }
+  async function doInstall() {
+    if (deferredInstall) {
+      deferredInstall.prompt();
+      const c = await deferredInstall.userChoice; deferredInstall = null;
+      if (c && c.outcome === 'accepted') { $('installBar').hidden = true; $('btnInstall').hidden = true; }
+      return;
+    }
+    $('imBody').innerHTML = installSteps(); $('installModal').hidden = false;
+  }
+  function showInstallBar() {
+    if (isStandalone()) return;
+    const closed = store.get('jjc_install_closed', 0);
+    if (closed && Date.now() - closed < 3 * 24 * 3600 * 1000) return;   // ✕ 누르면 3일 쉬기
+    if (isKakao) $('installBar').querySelector('.ib-tx').innerHTML = '<b>카카오톡 밖에서 열어 주세요</b>그래야 설치하고 계속 쓸 수 있어요';
+    if (isKakao) $('ibGo').textContent = '열기';
+    $(profile ? 'installSlot' : 'obInstall').appendChild($('installBar'));
+    $('installBar').hidden = false;
+  }
+  window.addEventListener('appinstalled', () => { $('installBar').hidden = true; });
+
+  /* ---------- 이벤트 ---------- */
+  let deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
+
+  function bindEvents() {
+    $('obForm').addEventListener('submit', obVerify);
+    $('obStep2').addEventListener('submit', obFinish);
+    $('obLater').addEventListener('click', () => { $('onboard').hidden = true; $('main').hidden = false; });
+    $('obStaffLink').addEventListener('click', () => { $('obPin').value = ''; obMsg(''); obShow('pin'); });
+    $('obBack').addEventListener('click', () => { obMsg(''); obShow(1); });
+    $('obStaffPin').addEventListener('submit', obStaffPin);
+    $('obStaffForm').addEventListener('submit', obStaffRegister);
+    $('vbGo').addEventListener('click', () => openOnboard('reverify'));
+    $('vbX').addEventListener('click', () => { $('verifyBand').hidden = true; });
+    $('meForm').addEventListener('submit', saveMe);
+    $('famForm').addEventListener('submit', e => {
+      e.preventDefault();
+      family.push({ name: $('famName').value.trim(), phone4: $('famPhone').value.trim() });
+      store.set('jjc_family', family); $('famName').value = ''; $('famPhone').value = ''; renderMe();
+    });
+    $('famList').addEventListener('click', e => {
+      const i = e.target.dataset && e.target.dataset.del;
+      if (i != null) { family.splice(+i, 1); store.set('jjc_family', family); renderMe(); }
+    });
+    $('tmpForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const prev = chosen($('compList'), scanList).map(p => p.name + '|' + (p.phone4 || ''));
+      tmp.push({ name: $('tmpName').value.trim(), phone4: $('tmpPhone').value.trim() });
+      $('tmpName').value = ''; $('tmpPhone').value = '';
+      scanList = companionChecks($('compList'), true); $('companions').hidden = false;
+      $('compList').querySelectorAll('input').forEach((c, i) => { const p = scanList[i]; if (prev.includes(p.name + '|' + (p.phone4 || '')) || i === scanList.length - 1) c.checked = true; });
+    });
+    $('btnReset').addEventListener('click', async () => {
+      if (!confirm('이 폰에 저장된 내 정보와 가족 목록을 지울까요? (구글 시트의 출석 기록은 그대로입니다)')) return;
+      ['jjc_profile', 'jjc_family', 'jjc_last', 'jjc_queue', 'jjc_theme', 'jjc_color', 'jjc_size', 'jjc_mokja_key', 'jjc_mokpin', 'jjc_photo', 'jjc_photo_prev', 'jjc_remote', 'jjc_vcheck', 'jjc_vband', 'jjc_dev', 'jjc_dtok', 'jjc_phonebook'].forEach(store.del);
+      try { await Promise.race([phonebook().then(p => p.reset()), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}   // 전화번호부 로그아웃
+      location.replace(location.pathname);
+    });
+    $('appForm').addEventListener('submit', e => { e.preventDefault(); saveAppForm(); });
+    $('afPicFile').addEventListener('change', async () => {
+      const f = $('afPicFile').files && $('afPicFile').files[0]; if (!f) return;
+      try { afPic = await picToIcon(f); afErr(''); showPicPrev(''); } catch (e) { afErr(e.message); }
+      $('afPicFile').value = '';
+    });
+    $('afPicDel').addEventListener('click', () => { afPic = ''; showPicPrev(''); });
+    $('afIcon').addEventListener('input', () => { if (!afPic) showPicPrev(''); });
+    $('afClose').addEventListener('click', () => { $('appModal').hidden = true; });
+    $('afPeriod').addEventListener('change', () => { $('afDates').hidden = !$('afPeriod').checked; });
+    $('afTest').addEventListener('click', () => {
+      const u = $('afUrl').value.trim();
+      if (/^https:\/\/\S{4,}$/.test(u)) window.open(u, '_blank', 'noopener'); else afErr('먼저 https:// 로 시작하는 주소를 적어 주세요');
+    });
+    $('btnInstall').addEventListener('click', doInstall);
+    $('ibGo').addEventListener('click', doInstall);
+    $('ibClose').addEventListener('click', () => { $('installBar').hidden = true; store.set('jjc_install_closed', Date.now()); });
+    $('imClose').addEventListener('click', () => { $('installModal').hidden = true; });
+    if (isStandalone()) $('grpInstall').hidden = true; else $('btnInstall').hidden = false;   // 이미 설치해서 연 경우엔 안내를 감춤
+    $('btnScan').addEventListener('click', openScanner);
+    $('btnCard').addEventListener('click', openCard);
+    $('btnCardOpen').addEventListener('click', openCard);
+    if (CFG.CARDS_LOOKUP && CFG.FIREBASE_CARDS) $('btnLookup').hidden = false;
+    $('btnLookup').addEventListener('click', openLookup);
+    $('lkClose').addEventListener('click', () => { $('lookupModal').hidden = true; });
+    $('lkForm').addEventListener('submit', submitLookup);
+    $('lkResult').addEventListener('click', e => {
+      if (e.target.closest('#lkUse')) {
+        const r = getRemote();
+        if (r && r.photo) {
+          if (!confirm('카드 사진이 교적부 사진으로 바뀌고, 이미 받은 "교회 확인"이 사라져요.\n(교적부 사진은 작아서 카드에서는 흐릿해 보일 수 있어요)\n\n계속할까요?')) return;
+          const cur = getPhoto(); if (cur) store.set('jjc_photo_prev', cur);      // 되돌릴 수 있게 예전 사진 보관
+          store.set('jjc_photo', r.photo); renderCard(); toast('교적부 사진을 카드에 썼어요'); $('lookupModal').hidden = true;
+        }
+      } else if (e.target.closest('#lkClear')) { store.del('jjc_remote'); renderLookup(''); toast('지웠어요'); }
+    });
+    $('cardClose').addEventListener('click', closeCard);
+    $('cardAction').addEventListener('click', e => { if (e.target.closest('#btnCardReq')) requestCardCheck(); });
+    $('btnPhotoPick').addEventListener('click', () => $('photoInput').click());
+    $('photoInput').addEventListener('change', async e => {
+      const f = e.target.files && e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      try { store.set('jjc_photo', await readPhoto(f)); store.del('jjc_photo_prev'); renderCard(); toast('사진을 저장했어요'); }
+      catch (x) { toast('사진을 읽지 못했어요. 다른 사진으로 해 주세요'); }
+      if (!getPhoto()) toast('사진을 저장하지 못했어요 (저장 공간 부족)');
+    });
+    $('btnPhotoUndo').addEventListener('click', () => {
+      const prev = store.get('jjc_photo_prev', '');
+      if (!prev || !confirm('바꾸기 전 사진으로 되돌릴까요?')) return;
+      store.set('jjc_photo', prev); store.del('jjc_photo_prev'); renderCard(); toast('이전 사진으로 되돌렸어요');
+    });
+    $('btnPhotoDel').addEventListener('click', () => {
+      if (!confirm('내 사진을 지울까요?')) return;
+      store.del('jjc_photo'); renderCard(); toast('사진을 지웠어요');
+    });
+    // 글자 크기 · 밝기 · 색
+    $('btnTheme').addEventListener('click', openTheme);
+    $('btnTheme2').addEventListener('click', openTheme);
+    $('thClose').addEventListener('click', () => { $('themeModal').hidden = true; });
+    $('themeModal').addEventListener('click', e => {
+      const z = e.target.closest('[data-size-set]'), m = e.target.closest('[data-mode]'), c = e.target.closest('[data-color-set]');
+      if (z) applySize(z.dataset.sizeSet); else if (m) applyTheme(m.dataset.mode); else if (c) applyColor(c.dataset.colorSet); else return;
+      markTheme();
+    });
+    $('optClose').addEventListener('click', () => { $('optModal').hidden = true; });
+    $('btnProfile').addEventListener('click', () => showTab('me'));
+    $('scanClose').addEventListener('click', () => { stopScanner(); $('scanModal').hidden = true; });
+    $('cfClose').addEventListener('click', () => { $('confirmModal').hidden = true; });
+    $('doneClose').addEventListener('click', () => { $('doneModal').hidden = true; });
+    $('goJubo').addEventListener('click', () => { const a = findApp('jubo'); a && a.url ? openUrl(a.url) : toast('주보 주소가 아직 없어요'); });
+    $('goWord').addEventListener('click', () => { const a = findApp('word'); a && a.url ? openUrl(a.url) : toast('말씀 자료실 주소가 아직 없어요'); });
+
+    $('tabScan').addEventListener('click', openScanner);   // 어느 화면에서든 바로 QR 출석
+    document.querySelectorAll('.tabbar button[data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+    $('pinForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const pin = $('pinInput').value.trim(), btn = e.submitter || $('pinForm').querySelector('button');
+      const err = $('pinErr');
+      if (btn) btn.disabled = true;
+      err.hidden = false; err.className = 'muted'; err.textContent = '확인하는 중…';
+      const res = await askPin(pin);
+      if (btn) btn.disabled = false;
+      const r = res.role || '';
+      err.className = 'err'; err.hidden = !!r; err.textContent = res.err || '';
+      if (r) {
+        try { sessionStorage.setItem('jjc_staff', r); sessionStorage.setItem('jjc_pin', pin); } catch (x) {}
+        $('pinInput').value = ''; renderStaff(); refreshSheetApps();
+        if (res.weak && r === 'pastor') toast('PIN이 6자리보다 짧아요. 출석 시트 메뉴 「교인앱 관리」에서 6자리 이상으로 바꿔 주세요');
+      }
+      else { $('pinInput').value = ''; }
+    });
+    $('sections').addEventListener('click', e => { const o = e.target.closest('[data-opts]'); if (o) openOptions(o.dataset.opts); });
+    $('staffBody').addEventListener('click', e => {
+      const o = e.target.closest('[data-opts]'); if (o) { openOptions(o.dataset.opts); return; }
+      if (e.target.closest('#sumRefresh') || e.target.closest('[data-special="summary"]')) showSummary();
+      if (e.target.closest('[data-special="phonebook"]')) { openPhonebook(); return; }
+      if (e.target.closest('[data-special="mokcheck"]')) { openMokcheck(); return; }
+      if (e.target.closest('[data-special="mokstat"]')) { openMokstat(); return; }
+      const aop = e.target.closest('[data-app-op]'); if (aop) { appOp(aop); return; }
+      const cop = e.target.closest('[data-card-op]'); if (cop) { cardAdminOp(cop); return; }
+      if (e.target.closest('#btnCardAdminRefresh')) { loadCardAdmin(); return; }
+      if (e.target.closest('#btnLock')) { try { sessionStorage.removeItem('jjc_staff'); sessionStorage.removeItem('jjc_pin'); } catch (x) {} renderStaff(); refreshSheetApps(true); return; }
+      const mk = e.target.closest('[data-mokja]');
+      if (mk) { if (mk.dataset.mokja === 'set') mokjaRegister(); else mokjaOpen(); }
+    });
+  }
+
+  /* ---------- 탭 · 창 · 폰의 뒤로 가기 ----------
+     창이 열려 있으면 뒤로 가기는 창을 닫고, 다른 탭이면 홈으로 옵니다. (예전에는 앱이 통째로 닫혔음) */
+  let tab = 'home';
+  function showTab(k) {
+    tab = k;
+    document.querySelectorAll('.tabbar button[data-tab]').forEach(x => { const on = x.dataset.tab === k; x.classList.toggle('on', on); on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); });
+    document.querySelectorAll('.tab').forEach(t => { t.hidden = t.id !== 'tab-' + k; });
+    if (k === 'staff') renderStaff();
+    hideAllPw(document); window.scrollTo(0, 0); onScroll(); layer();
+  }
+  const openModals = () => Array.from(document.querySelectorAll('.modal:not([hidden])'));
+  function closeModal(m) { const x = m.querySelector('.x, .x-alt'); if (x) x.click(); else m.hidden = true; }
+  let guard = !!(history.state && history.state.jjc), skipPop = false, layerT = 0;
+  function layer() {
+    document.body.classList.toggle('locked', openModals().length > 0);
+    clearTimeout(layerT); layerT = setTimeout(() => {
+      const deep = openModals().length > 0 || tab !== 'home';
+      if (deep && !guard) { guard = true; history.pushState({ jjc: 1 }, ''); }
+      else if (!deep && guard) { guard = false; skipPop = true; history.back(); }
+    }, 60);
+  }
+  window.addEventListener('popstate', () => {
+    if (skipPop) { skipPop = false; return; }
+    if (!guard) return;
+    guard = false;
+    const m = openModals().pop();
+    if (m) closeModal(m); else if (tab !== 'home') showTab('home');
+    layer();                                                        // 닫히지 않았으면(저장 전 확인 등) 다시 막아 둠
+  });
+  new MutationObserver(l => { if (l.some(x => x.target.classList && x.target.classList.contains('modal'))) layer(); })
+    .observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
+  document.addEventListener('click', e => { if (e.target.classList.contains('modal') && !e.target.hasAttribute('data-keep') && !/^(phonebook|mokcheck|mokstat)Modal$/.test(e.target.id)) closeModal(e.target); });
+  // 홈 맨 위에서는 머리띠를 투명하게, 내리면 색을 채움
+  function onScroll() { $('top').classList.toggle('solid', tab !== 'home' || window.scrollY > 8); }
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  /* ---------- 비밀번호 칸의 눈 단추: 누르면 쓴 글자가 보이고, 다시 누르면 가려집니다 ---------- */
+  const EYE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg>';
+  function setEye(btn, show) {
+    btn.previousElementSibling.type = show ? 'text' : 'password';
+    btn.classList.toggle('on', show);
+    btn.setAttribute('aria-pressed', show);
+    btn.setAttribute('aria-label', show ? '비밀번호 가리기' : '비밀번호 보기');
+  }
+  const hideAllPw = root => root.querySelectorAll('.pw-eye.on').forEach(b => setEye(b, false));
+  function addEyes() {
+    document.querySelectorAll('input[type=password]:not([data-eye])').forEach(inp => {
+      const wrap = document.createElement('span'), btn = document.createElement('button');
+      wrap.className = 'pw-wrap'; btn.type = 'button'; btn.className = 'pw-eye'; btn.innerHTML = EYE;
+      const focused = document.activeElement === inp;
+      inp.dataset.eye = '1'; inp.setAttribute('autocapitalize', 'off'); inp.spellcheck = false;
+      inp.before(wrap); wrap.append(inp, btn);
+      setEye(btn, false);
+      btn.addEventListener('click', e => { e.preventDefault(); setEye(btn, inp.type === 'password'); });
+      if (focused) inp.focus();
+    });
+  }
+  addEyes();
+  new MutationObserver(addEyes).observe(document.body, { childList: true, subtree: true });   // 나중에 생기는 비밀번호 칸에도
+  document.addEventListener('submit', e => hideAllPw(e.target), true);
+  document.addEventListener('click', e => { if (e.target.closest('.tabbar, .x')) hideAllPw(document); }, true);
+
+  layer();
+  init();
+})();

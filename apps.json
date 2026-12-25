@@ -1,0 +1,244 @@
+{
+  "_설명": "앱 링크 설정. url이 비어 있으면 '준비 중'으로 보입니다. special: mokstat/phonebook/mokcheck/mokja=앱 안 화면, options=여러 판 중 고르기. 아이콘: img=그림 파일, glyph+color=앱 안의 선 그림(index.html의 i-이름)과 바탕색, 둘 다 없으면 icon 이모지. open/close=보이는 기간(예: \"2026-11-29\"). open 칸이 있는데 비어 있으면 숨김, close가 비어 있으면 계속 보임. 목장 열쇠는 여기에 적지 않고 각 목자 폰에만 저장. staff 항목의 role=pastor 는 목회자 PIN으로만 보임",
+  "sections": [
+    {
+      "id": "worship",
+      "title": "예배 · 말씀",
+      "items": [
+        {
+          "id": "word",
+          "icon": "📖",
+          "title": "말씀 자료실",
+          "desc": "설교 요약 · 목장 교재",
+          "url": "https://jangyu-church.github.io/jjc-app/word/",
+          "img": "icons/apps/word.png"
+        },
+        {
+          "id": "jubo",
+          "icon": "📰",
+          "title": "모바일 주보",
+          "desc": "이번 주 주보 보기",
+          "url": "https://jangyu-church.github.io/jjc-app/jubo/",
+          "img": "icons/apps/jubo.png"
+        }
+      ]
+    },
+    {
+      "id": "season",
+      "title": "절기 · 전도",
+      "items": [
+        {
+          "id": "taesinja",
+          "icon": "💌",
+          "title": "태신자 작정",
+          "desc": "전도할 분을 정하고 기도해요",
+          "url": "https://script.google.com/macros/s/AKfycbzY0T5VgGPEYHhSdo6qdOnFwCPSJZHKA41uH3QTWecPxWPTOEgk7_Aq0hPO963n9dTF/exec",
+          "open": "",
+          "close": "",
+          "glyph": "letter",
+          "color": "#C2456B"
+        },
+        {
+          "id": "feast",
+          "icon": "🎉",
+          "title": "예수사랑큰잔치 작정 현황",
+          "desc": "모두의 작정 숫자 (이름은 안 나와요)",
+          "url": "https://script.google.com/macros/s/AKfycbzY0T5VgGPEYHhSdo6qdOnFwCPSJZHKA41uH3QTWecPxWPTOEgk7_Aq0hPO963n9dTF/exec?view=status",
+          "open": "",
+          "close": "",
+          "glyph": "people",
+          "color": "#C2456B"
+        },
+        {
+          "id": "thanks8",
+          "icon": "🙏",
+          "title": "8일간 감사 묵상 챌린지",
+          "desc": "매일 감사를 적어 보세요",
+          "url": "https://jangyu-gamsa.netlify.app/",
+          "open": "2026-11-08",
+          "close": "2026-11-15",
+          "img": "icons/apps/thanks8.png"
+        },
+        {
+          "id": "advent",
+          "icon": "🕯️",
+          "title": "2026 대림절 묵상",
+          "desc": "매일 만나는 성경 인물",
+          "url": "https://jangyu-church.github.io/advent/",
+          "open": "2026-11-12",
+          "close": "2026-12-25",
+          "img": "icons/apps/advent.png"
+        }
+      ]
+    },
+    {
+      "id": "grow",
+      "title": "양육 · 동아리",
+      "items": [
+        {
+          "id": "pilsa",
+          "icon": "✍️",
+          "title": "쓰다보면",
+          "desc": "성경필사 동아리",
+          "url": "https://jangyu-church.github.io/pilsa/",
+          "img": "icons/apps/pilsa.png"
+        },
+        {
+          "id": "running",
+          "icon": "🏃",
+          "title": "뛰다보면",
+          "desc": "함께 달리기",
+          "url": "https://jangyu-church.github.io/running/",
+          "img": "icons/apps/running.png"
+        },
+        {
+          "id": "deungbul",
+          "icon": "🏮",
+          "title": "등불 스터디",
+          "desc": "청소년 공부 메이트",
+          "url": "https://deungbul-study.netlify.app/",
+          "img": "icons/apps/deungbul.png"
+        },
+        {
+          "id": "gift",
+          "icon": "🎁",
+          "title": "영적 은사 코드별 안내",
+          "desc": "내 은사 코드 설명 보기",
+          "options": [
+            {
+              "label": "Claude판",
+              "url": "https://claude.ai/artifact/WqLnMmbA3jWnp9u1wPdaoJ"
+            },
+            {
+              "label": "Gemini판",
+              "url": "https://claude.ai/artifact/N752JkmHG3DZ58qkdH3GDE"
+            }
+          ],
+          "glyph": "gift",
+          "color": "#920783"
+        }
+      ]
+    },
+    {
+      "id": "office",
+      "title": "교회 사무 · 신청",
+      "items": [
+        {
+          "id": "receipt",
+          "icon": "🧾",
+          "title": "기부금 영수증 신청",
+          "desc": "연말정산용 증명서 신청",
+          "url": "https://jangyu-church.github.io/jjc-app/receipt/",
+          "open": "2026-12-01",
+          "close": "2027-02-28",
+          "glyph": "receipt",
+          "color": "#8A5A2B"
+        }
+      ]
+    }
+  ],
+  "staff": {
+    "title": "사역자",
+    "items": [
+      {
+        "id": "mokcheck",
+        "icon": "📝",
+        "title": "우리 목장 출석 체크",
+        "desc": "주일 출석 · 목장 모임",
+        "special": "mokcheck",
+        "glyph": "list",
+        "color": "#17563D"
+      },
+      {
+        "id": "attend",
+        "icon": "✅",
+        "title": "목장별 출석 현황",
+        "desc": "체크한 목장 · 아직인 목장",
+        "role": "pastor",
+        "special": "mokstat",
+        "glyph": "chart",
+        "color": "#0A5C97"
+      },
+      {
+        "id": "phonebook",
+        "icon": "📞",
+        "title": "교인 전화번호 찾기",
+        "desc": "이름·초성으로 찾기",
+        "special": "phonebook",
+        "glyph": "phone",
+        "color": "#0079B5"
+      },
+      {
+        "id": "mokjang",
+        "icon": "🗂️",
+        "title": "목장관리앱",
+        "desc": "전체 목장 관리 (목회자)",
+        "url": "https://jangyu-church.github.io/jjc-app/mokjang/",
+        "img": "icons/apps/mokjang.png",
+        "role": "pastor"
+      },
+      {
+        "id": "mokja",
+        "icon": "🌿",
+        "title": "목자 앱",
+        "desc": "우리 목장 링크로 열기",
+        "url": "https://jangyu-church.github.io/jjc-app/mokja/",
+        "img": "icons/apps/mokja.png",
+        "special": "mokja",
+        "guide": "https://jangyu-church.github.io/jjc-app/guide/"
+      },
+      {
+        "id": "feast-att",
+        "icon": "📋",
+        "title": "큰잔치 태신자 출석부",
+        "desc": "태신자 출석 기록",
+        "url": "https://script.google.com/macros/s/AKfycbxR0y0pkb4heEJaGB0cAPYj8tUWhCAzYLetPLQ-GcZxosovVfLvGJM-ycLxuljtybUszA/exec",
+        "glyph": "people",
+        "color": "#C2456B"
+      },
+      {
+        "id": "jubo-edit",
+        "icon": "📝",
+        "title": "모바일 주보 제작",
+        "desc": "주보 만들기",
+        "url": "https://jangyu-church.github.io/jjc-app/jubo-edit/",
+        "img": "icons/apps/jubo-edit.png"
+      },
+      {
+        "id": "conti",
+        "icon": "🎼",
+        "title": "예배콘티",
+        "desc": "콘티 · 악보 · 안내서",
+        "url": "https://www.heavenin.org/worship-conti/",
+        "glyph": "music",
+        "color": "#6A0A60"
+      },
+      {
+        "id": "finance",
+        "icon": "🧾",
+        "title": "재정 청구",
+        "desc": "영수증 찍어 청구하기",
+        "url": "https://jangyu-church.github.io/finance-claim/",
+        "img": "icons/apps/finance.png"
+      },
+      {
+        "id": "finance-admin",
+        "icon": "💼",
+        "title": "재정 관리",
+        "desc": "청구 승인 · 지급",
+        "url": "https://jangyu-church.github.io/finance-claim/admin/",
+        "img": "icons/apps/finance-admin.png"
+      },
+      {
+        "id": "health",
+        "icon": "🩺",
+        "title": "건강 물음표",
+        "desc": "AI 문답 (쓸 때 비용)",
+        "url": "https://jangyu-church.github.io/health-app/",
+        "img": "icons/apps/health.png",
+        "role": "pastor"
+      }
+    ],
+    "pastorTitle": "목회자 전용"
+  }
+}

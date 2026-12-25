@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>장유중앙교회 교인앱</title>
+<meta name="description" content="QR 출석, 모바일 주보, 말씀 자료실, 교회 앱을 한곳에서 여는 장유중앙교회 교인앱">
+<meta name="theme-color" content="#6A0A60">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="장유중앙교회">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<script>
+/* 화면 모드 · 색 · 글자 크기를 화면이 그려지기 전에 적용 */
+try{(function(d,s){var t=s.getItem('jjc_theme'),c=s.getItem('jjc_color'),z=s.getItem('jjc_size');
+if(t==='light'||t==='dark')d.setAttribute('data-theme',t);
+if(c==='sky'||c==='forest'||c==='sunset')d.setAttribute('data-color',c);
+if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,localStorage)}catch(e){}
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<!-- 화면을 고쳐 올릴 때는 아래 세 곳의 ?v= 숫자만 같이 올리면 됩니다 (sw.js 등은 이 숫자를 따라갑니다) -->
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body>
+
+<!-- 그림 모음 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="lgClip"><circle cx="256" cy="256" r="196"/></clipPath>
+    <!-- 교회 로고 (원 + 화살) -->
+    <symbol id="logo" viewBox="60 60 392 392">
+      <circle cx="256" cy="256" r="196" fill="var(--sun)"/>
+      <g clip-path="url(#lgClip)">
+        <path d="M40 238H275V470H40z" fill="#fff"/>
+        <path d="M40 259H233L70 454H40z" fill="var(--wedge)"/>
+        <path d="M275 238V270L256 292V470H82z" fill="var(--wedge)"/>
+      </g>
+    </symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5.5h4V20"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 8.5V5.5A1.5 1.5 0 0 1 5.5 4h3M15.5 4h3A1.5 1.5 0 0 1 20 5.5v3M20 15.5v3a1.5 1.5 0 0 1-1.5 1.5h-3M8.5 20h-3A1.5 1.5 0 0 1 4 18.5v-3"/><path d="M8 8h3v3H8zM13.5 8H16v2.5M8 13.5V16h2.5M13.5 13.5H16V16h-2.5z"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4"/><path d="m11 12.5 8.5-8.5M16 7.5l2.5 2.5M13.5 10l1.5 1.5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 16c.5-1.4 1.5-2 2.7-2s2.2.6 2.7 2M14.5 10H18M14.5 14H18"/></symbol>
+    <symbol id="i-go" viewBox="0 0 24 24"><path d="m9 5.5 6.5 6.5L9 18.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.8 4.800L19.5 7.5"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4.5 7.5h3L9 5h6l1.5 2.5h3A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v10.5M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 9h16v4H4zM5.5 13v7h13v-7M12 9v11M12 9C9 9 7 7.8 7 6.2 7 5 7.9 4 9.1 4 11 4 12 6.5 12 9zM12 9c3 0 5-1.2 5-2.800C17 5 16.1 4 14.9 4 13 4 12 6.5 12 9z"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.400zM9 8h6M9 11.5h6M9 15h3.5"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="m4 7 1.5 1.5L8.5 5.5M4 15l1.5 1.5 3-3M12 7.5h8M12 15.5h8"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16.5V12M12 16.5V6M17 16.5V9.5"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.5 3.5h3l1.5 4-2 1.600c1 2.2 2.7 3.9 4.9 4.900l1.6-2 4 1.5v3c0 1.4-1.1 2.5-2.5 2.5C10.3 19 5 13.7 4 6c0-1.4 1.1-2.5 2.5-2.5z"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><circle cx="7" cy="17.5" r="2.5"/><circle cx="17" cy="15.5" r="2.5"/><path d="M9.5 17.5V6.5l10-2v11"/></symbol>
+    <symbol id="i-letter" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m4 7.5 8 6 8-6"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M15.5 5.600a3.3 3.3 0 0 1 0 5.800M17.5 14.5c1.9.7 3.1 2.2 3.5 4.5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.400M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
+    <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<!-- 처음 등록 -->
+<section id="onboard" class="onboard" hidden>
+  <div class="ob-hero">
+    <svg class="disc" aria-hidden="true"><use href="#logo"/></svg>
+    <h1 id="obTitle">장유중앙교회에<br>오신 것을<br>환영합니다</h1>
+  </div>
+  <div class="ob-body">
+    <p id="obLead">교회에 등록된 <b>성명</b>과 <b>휴대폰 번호 뒤 4자리</b>를 넣어 주세요. 처음 한 번만 확인하면 다음부터는 바로 들어옵니다.</p>
+
+    <!-- 1단계: 교적 확인 -->
+    <form id="obForm" autocomplete="off">
+      <label>성명<input id="obName" required maxlength="20" placeholder="예) 홍길동" autocomplete="name" enterkeyhint="next"></label>
+      <label>휴대폰 번호 뒤 4자리<input id="obPhone" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="예) 1234" enterkeyhint="done"></label>
+      <button id="obGo" class="btn primary big" type="submit">확인</button>
+      <button id="obLater" class="btn link" type="button" hidden>나중에 할게요</button>
+    </form>
+
+    <!-- 2단계: 반가움 + 목장 -->
+    <form id="obStep2" autocomplete="off" hidden>
+      <div class="lk-found"><div class="lk-ph" id="obPhoto"></div><div><b id="obWelcome"></b><div class="muted small">교적에서 확인했어요</div></div></div>
+      <label>소속 (목장 · 교역자)<select id="obMokjang" required></select></label>
+      <button class="btn primary big" type="submit">시작하기</button>
+    </form>
+
+    <p id="obMsg" class="lk-msg" role="status" hidden></p>
+
+    <!-- 교역자 도움으로 등록 (교적에 아직 번호가 없는 분 등) -->
+    <button id="obStaffLink" class="btn link" type="button">교역자 도움으로 등록</button>
+    <form id="obStaffPin" autocomplete="off" hidden>
+      <label>교역자 PIN<input id="obPin" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}" autocomplete="off"></label>
+      <button class="btn primary big" type="submit">열기</button>
+    </form>
+    <form id="obStaffForm" autocomplete="off" hidden>
+      <label>성명<input id="osName" required maxlength="20"></label>
+      <label>소속 (목장 · 교역자)<select id="osMokjang" required></select></label>
+      <label>휴대폰 번호 뒤 4자리<input id="osPhone" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></label>
+      <button class="btn primary big" type="submit">교역자 확인으로 등록</button>
+    </form>
+    <button id="obBack" class="btn link" type="button" hidden>돌아가기</button>
+    <p id="obPending" class="notice" hidden>등록이 끝나면 바로 출석 처리됩니다.</p>
+    <div id="obInstall"></div>
+  </div>
+</section>
+
+<!-- 메인 -->
+<main id="main" hidden>
+  <header class="top" id="top">
+    <div class="wrap">
+      <strong class="brand">장유중앙교회</strong>
+      <button id="btnTheme" class="hd-btn" type="button" aria-label="글자 크기와 화면 설정">가</button>
+      <button id="btnProfile" class="hd-btn av" type="button" aria-label="내 정보"></button>
+    </div>
+  </header>
+
+  <!-- 홈 탭 -->
+  <section id="tab-home" class="tab">
+    <div class="hero">
+      <div class="wrap">
+        <svg class="disc" aria-hidden="true"><use href="#logo"/></svg>
+        <p class="hello"><b><span id="helloName"></span><span id="helloTitle"> 성도님</span></b><span id="helloMsg"></span></p>
+        <div class="next">
+          <span class="next-l" id="nxLabel">다음 예배</span>
+          <strong class="next-t" id="nxTime"></strong>
+          <span class="next-p" id="nxPlace"></span>
+        </div>
+        <div class="hero-act">
+          <button id="btnScan" class="btn-qr" type="button"><svg class="i"><use href="#i-qr"/></svg>QR 출석 체크</button>
+          <button id="btnCard" class="btn-card" type="button"><svg class="i"><use href="#i-card"/></svg>교인 카드</button>
+        </div>
+        <p id="attBadge" class="att"></p>
+        <p id="pendingNote" class="pending" hidden></p>
+      </div>
+    </div>
+    <div class="wrap">
+      <div id="verifyBand" class="band-n" hidden><span>교적 확인이 필요해요</span><button id="vbGo" type="button">확인하기</button><button id="vbX" class="bx" type="button" aria-label="닫기"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <div id="installSlot">
+        <div id="installBar" class="band-n install" hidden>
+          <svg class="i"><use href="#i-install"/></svg>
+          <span class="ib-tx"><b>홈 화면에 설치하기</b>아이콘 하나로 바로 열려요</span>
+          <button id="ibGo" type="button">설치</button>
+          <button id="ibClose" class="bx" type="button" aria-label="닫기"><svg class="i"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <div id="sections"></div>
+    </div>
+  </section>
+
+  <!-- 사역자 탭 -->
+  <section id="tab-staff" class="tab" hidden>
+    <div class="page-h"><div class="wrap"><h1>사역자 · 목자</h1></div></div>
+    <div class="wrap">
+      <div id="staffLock" class="lock" hidden>
+        <svg class="i"><use href="#i-lock"/></svg>
+        <p>받으신 PIN 숫자를 입력해 주세요</p>
+        <form id="pinForm" autocomplete="off">
+          <input id="pinInput" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}" aria-label="PIN 숫자" autocomplete="off">
+          <button class="btn primary" type="submit">열기</button>
+        </form>
+        <p id="pinErr" class="err" role="alert" hidden>PIN이 맞지 않습니다</p>
+      </div>
+      <div id="staffBody" hidden></div>
+    </div>
+  </section>
+
+  <!-- 내 정보 탭 -->
+  <section id="tab-me" class="tab" hidden>
+    <div class="page-h"><div class="wrap"><h1>내 정보</h1></div></div>
+    <div class="wrap">
+      <section class="grp">
+        <div class="me-top">
+          <div id="photoThumb" class="photo-thumb"></div>
+          <div><b id="meTitle"></b><span id="meSub" class="muted"></span>
+            <button id="btnCardOpen" class="btn" type="button"><svg class="i"><use href="#i-card"/></svg>교인 카드 보기</button></div>
+        </div>
+        <div class="photo-btns">
+          <button id="btnPhotoPick" class="btn" type="button">사진 찍기 · 고르기</button>
+          <button id="btnLookup" class="btn" type="button" hidden>교적부에서 불러오기</button>
+          <button id="btnPhotoUndo" class="btn" type="button" hidden>이전 사진으로</button>
+          <button id="btnPhotoDel" class="btn danger-soft" type="button" hidden>사진 지우기</button>
+        </div>
+        <input id="photoInput" type="file" accept="image/*" hidden>
+        <p class="muted small">사진은 <b>이 폰에만</b> 저장되고, 교회 서버나 구글 시트로 보내지지 않습니다.</p>
+      </section>
+
+      <section class="grp">
+        <h2>등록 정보 고치기</h2>
+        <form id="meForm" autocomplete="off">
+          <label>성명<input id="meName" required maxlength="20"></label>
+          <div class="af-row">
+            <label>소속<select id="meMokjang"></select></label>
+            <label>휴대폰 뒤 4자리<input id="mePhone" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></label>
+          </div>
+          <button id="meGo" class="btn primary" type="submit">저장</button>
+          <p id="meMsg" class="lk-msg" role="status" hidden></p>
+        </form>
+      </section>
+
+      <section class="grp">
+        <h2>함께 출석할 가족 · 어르신</h2>
+        <p class="muted small">QR 출석할 때 한 번에 같이 체크할 수 있어요.</p>
+        <ul id="famList" class="fam"></ul>
+        <form id="famForm" class="fam-add" autocomplete="off">
+          <input id="famName" required maxlength="20" placeholder="이름" aria-label="가족 이름">
+          <input id="famPhone" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="뒤 4자리" aria-label="휴대폰 뒤 4자리 (선택)">
+          <button class="btn" type="submit">추가</button>
+        </form>
+      </section>
+
+      <section class="grp">
+        <h2>글자 크기 · 화면</h2>
+        <button id="btnTheme2" class="btn" type="button">글자 크기 · 밝기 · 색 바꾸기</button>
+      </section>
+
+      <section class="grp" id="grpInstall">
+        <h2>홈 화면에 설치</h2>
+        <p id="installHint" class="muted small"></p>
+        <button id="btnInstall" class="btn" type="button" hidden>홈 화면에 설치하기</button>
+      </section>
+
+      <section class="grp">
+        <button id="btnReset" class="btn danger-soft" type="button">이 폰의 내 정보 지우기</button>
+        <p class="muted small" id="verLine"></p>
+      </section>
+    </div>
+  </section>
+
+  <nav class="tabbar" aria-label="주요 메뉴">
+    <div class="wrap">
+      <button data-tab="home" class="on" type="button"><svg class="i"><use href="#i-home"/></svg>홈</button>
+      <button id="tabScan" class="scan" type="button"><svg class="i"><use href="#i-qr"/></svg>QR 출석</button>
+      <button data-tab="staff" type="button"><svg class="i"><use href="#i-key"/></svg>사역자·목자</button>
+      <button data-tab="me" type="button"><svg class="i"><use href="#i-user"/></svg>내 정보</button>
+    </div>
+  </nav>
+</main>
+
+<!-- QR 출석 시트 -->
+<div id="scanModal" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-label="예배 QR 출석">
+    <div class="sheet-head"><strong>예배 QR 출석</strong><button id="scanClose" class="x" type="button" aria-label="닫기">✕</button></div>
+    <div id="reader"></div>
+    <p id="scanMsg" class="scan-msg" role="status">예배실에 붙은 QR을 네모 안에 맞춰 주세요</p>
+    <div id="companions" class="comp" hidden>
+      <div class="comp-title">함께 출석할 분</div>
+      <div id="compList"></div>
+    </div>
+    <details class="comp-add">
+      <summary>오늘만 함께 온 분 추가</summary>
+      <form id="tmpForm" class="fam-add" autocomplete="off">
+        <input id="tmpName" required maxlength="20" placeholder="이름" aria-label="이름">
+        <input id="tmpPhone" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="뒤 4자리" aria-label="휴대폰 뒤 4자리 (선택)">
+        <button class="btn" type="submit">추가</button>
+      </form>
+    </details>
+    <p class="muted small center">카메라가 안 열리면 폰 기본 카메라로 예배실 QR을 찍어 주세요.</p>
+  </div>
+</div>
+
+<!-- 동반 선택(QR 주소로 바로 들어왔을 때) -->
+<div id="confirmModal" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-label="출석 확인">
+    <div class="sheet-head"><strong>출석 확인</strong><button id="cfClose" class="x" type="button" aria-label="닫기">✕</button></div>
+    <p class="muted">같이 출석할 분을 골라 주세요.</p>
+    <div id="cfList" class="comp"></div>
+    <button id="cfGo" class="btn primary big" type="button">출석하기</button>
+  </div>
+</div>
+
+<!-- 여러 판 가운데 고르기 -->
+<div id="optModal" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="optTitle">
+    <div class="sheet-head"><strong id="optTitle"></strong><button id="optClose" class="x" type="button" aria-label="닫기">✕</button></div>
+    <div id="optList" class="opt-list"></div>
+  </div>
+</div>
+
+<!-- 글자 크기 · 화면 설정 -->
+<div id="themeModal" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-label="글자 크기와 화면 설정">
+    <div class="sheet-head"><strong>글자 크기 · 화면</strong><button id="thClose" class="x" type="button" aria-label="닫기">✕</button></div>
+    <div class="sub-h">글자 크기</div>
+    <div class="seg sizes" id="thSize">
+      <button type="button" data-size-set="m">보통</button><button type="button" data-size-set="l">크게</button><button type="button" data-size-set="xl">아주 크게</button>
+    </div>
+    <div class="sub-h">화면 밝기</div>
+    <div class="seg" id="thMode">
+      <button type="button" data-mode="auto"><svg class="i"><use href="#i-auto"/></svg>폰 따라</button><button type="button" data-mode="light"><svg class="i"><use href="#i-sun"/></svg>밝게</button><button type="button" data-mode="dark"><svg class="i"><use href="#i-moon"/></svg>어둡게</button>
+    </div>
+    <div class="sub-h">색</div>
+    <div class="swatches" id="thColor">
+      <button type="button" data-color-set="plum"><i style="background:#6A0A60"></i>교회색</button>
+      <button type="button" data-color-set="sky"><i style="background:#0A5C97"></i>하늘</button>
+      <button type="button" data-color-set="forest"><i style="background:#17563D"></i>숲</button>
+      <button type="button" data-color-set="sunset"><i style="background:#A23B27"></i>노을</button>
+    </div>
+  </div>
+</div>
+
+<!-- 출석 완료 -->
+<div id="doneModal" class="modal" hidden>
+  <div class="sheet done" role="dialog" aria-labelledby="doneTitle">
+    <div class="done-ic"><svg class="i"><use href="#i-check"/></svg></div>
+    <h2 id="doneTitle">출석 완료!</h2>
+    <p id="doneSub" class="muted"></p>
+    <ul id="doneList" class="done-list"></ul>
+    <button id="goJubo" class="btn primary big" type="button">오늘의 모바일 주보 보기</button>
+    <button id="goWord" class="btn big" type="button">말씀 자료실 열기</button>
+    <button id="doneClose" class="btn link x-alt" type="button">닫기</button>
+  </div>
+</div>
+
+<!-- 설치 방법 안내 -->
+<div id="installModal" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-label="홈 화면에 설치하는 방법">
+    <div class="sheet-head"><strong>홈 화면에 설치하는 방법</strong><button id="imClose" class="x" type="button" aria-label="닫기">✕</button></div>
+    <div id="imBody" class="im-body"></div>
+  </div>
+</div>
+
+<!-- 교적부에서 내 정보 찾기 (읽기 전용) -->
+<div id="lookupModal" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-label="교적부에서 내 정보 찾기">
+    <div class="sheet-head"><strong>교적부에서 내 정보 찾기</strong><button id="lkClose" class="x" type="button" aria-label="닫기">✕</button></div>
+    <p class="muted small">교회에 등록된 이름과 내 휴대폰 번호 <b>뒤 4자리</b>를 넣으면, 교적부에 있는 내 이름과 사진을 불러옵니다. 입력한 번호는 저장하지 않습니다.</p>
+    <form id="lkForm" autocomplete="off">
+      <label>이름<input id="lkName" maxlength="30" autocomplete="off" placeholder="예) 홍길동"></label>
+      <label>휴대폰 번호 뒤 4자리<input id="lkPhone" inputmode="numeric" maxlength="13" autocomplete="off" placeholder="예) 5678"></label>
+      <button id="lkGo" class="btn primary big" type="submit">찾기</button>
+    </form>
+    <p id="lkMsg" class="lk-msg" role="status" hidden></p>
+    <div id="lkResult"></div>
+  </div>
+</div>
+
+<!-- 내 교인 카드 -->
+<div id="cardModal" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-label="내 교인 카드">
+    <div class="sheet-head"><strong>내 교인 카드</strong><button id="cardClose" class="x" type="button" aria-label="닫기">✕</button></div>
+    <div class="idcard">
+      <svg class="disc" aria-hidden="true"><use href="#logo"/></svg>
+      <b class="idc-ch">장유중앙교회</b>
+      <div class="idc-photo" id="idcPhoto"></div>
+      <div class="idc-name" id="idcName"></div>
+      <div class="idc-mok" id="idcMok"></div>
+      <div class="idc-badge" id="idcBadge" hidden></div>
+      <div class="idc-live"><span class="dot"></span><span id="idcTime"></span></div>
+    </div>
+    <div id="cardAction" class="card-action" hidden></div>
+    <p class="muted small center" id="cardNote">장유중앙교회 안에서 쓰는 교인 카드입니다.<br>공식 신분증이 아니며, 교회의 확인을 받은 카드가 아닙니다.</p>
+  </div>
+</div>
+
+<!-- 앱 추가·고치기 (목회자 전용) -->
+<div id="appModal" class="modal" data-keep hidden>
+  <div class="sheet" role="dialog" aria-labelledby="afHead">
+    <div class="sheet-head"><strong id="afHead">새 앱 추가</strong><button id="afClose" class="x" type="button" aria-label="닫기">✕</button></div>
+    <form id="appForm" autocomplete="off">
+      <label>앱 이름<input id="afTitle" required maxlength="40" placeholder="예: 3D로 보는 성경"></label>
+      <label>짧은 설명<input id="afDesc" maxlength="60" placeholder="예: 솔로몬 성전을 돌려 보며 만나요"></label>
+      <label>앱 주소 (https:// 로 시작)<input id="afUrl" type="url" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="490" placeholder="https://"></label>
+      <div class="af-row">
+        <label>아이콘 (이모지 하나)<input id="afIcon" maxlength="16" placeholder="📱"></label>
+        <label>들어갈 곳<select id="afSection">
+          <option value="worship">예배 · 말씀</option>
+          <option value="grow">양육 · 동아리</option>
+          <option value="season">절기 · 전도</option>
+          <option value="staff">사역자·목자</option>
+          <option value="pastor">목회자 전용</option>
+        </select></label>
+      </div>
+      <div class="af-pic">
+        <span id="afPicPrev" class="ico-prev" aria-hidden="true">📱</span>
+        <div class="af-pic-tx">
+          <label class="btn" for="afPicFile">그림으로 아이콘 넣기</label>
+          <input id="afPicFile" type="file" accept="image/*" hidden>
+          <button id="afPicDel" class="btn link" type="button" hidden>그림 빼고 이모지로</button>
+          <div class="muted small">앱 화면을 캡처한 사진이나 로고 그림을 고르면 네모난 아이콘으로 만들어 줘요.</div>
+        </div>
+      </div>
+      <label class="ck"><input id="afPeriod" type="checkbox"> 보이는 기간을 정할래요 (절기 앱)</label>
+      <div id="afDates" class="af-row" hidden>
+        <label>여는 날<input id="afOpen" type="date"></label>
+        <label>닫는 날 (비우면 계속)<input id="afCloseDate" type="date"></label>
+      </div>
+      <p id="afErr" class="err" role="alert" hidden></p>
+      <button id="afSave" class="btn primary big" type="submit">저장</button>
+      <button id="afTest" class="btn link" type="button">주소가 열리는지 확인해 보기</button>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="config.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

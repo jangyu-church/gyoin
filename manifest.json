@@ -1,0 +1,21 @@
+{
+  "name": "장유중앙교회 교인앱",
+  "short_name": "장유중앙교회",
+  "description": "QR 출석, 모바일 주보, 말씀 자료실, 교회 앱을 한곳에서",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#6A0A60",
+  "theme_color": "#6A0A60",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "QR 출석 체크", "short_name": "QR 출석", "url": "./?go=scan", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "내 교인 카드", "short_name": "교인 카드", "url": "./?go=card", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
