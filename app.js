@@ -414,14 +414,14 @@
     fitText();
   }
   // 앱 제목·설명·인사말이 두 줄로 밀리지 않게: 칸보다 길면 글자를 조금 줄임 (그래도 넘치면 …)
-  const FIT = '.tile .nm,.tile .ds,.row .nm,.row .ds,#helloMsg,#nxName,#nxWhen,#nxMore,#meTitle,#helloWho';
+  const FIT = '.tile .nm,.tile .ds,.row .nm,.row .ds,#helloMsg,#nxName,#nxWhen,#nxMore,#meTitle,#helloWho,#photoNote';
   function fitText(sel) {
     const l = [...document.querySelectorAll(typeof sel === 'string' ? sel : FIT)];
     l.forEach(e => { e.style.fontSize = ''; e.classList.remove('two'); });
     l.map(e => { const box = e.id === 'helloMsg' ? e.parentNode : e; return [e, box.clientWidth, e.scrollWidth, parseFloat(getComputedStyle(e).fontSize)]; }).forEach(([e, w, need, fs]) => {
       if (!w || need <= w) return;
       if (e.id === 'helloMsg' && need > w * 1.16) return e.classList.add('two');      // 인사말이 아주 길거나 글자를 크게 해 둔 경우만 두 줄
-      const k = Math.floor(w / need * 98) / 100, min = e.id === 'meTitle' || e.id === 'helloWho' ? .7 : e.id !== 'nxName' ? .78 : innerWidth >= 960 ? .36 : .5;
+      const k = Math.floor(w / need * 98) / 100, min = e.id === 'photoNote' ? .6 : e.id === 'meTitle' || e.id === 'helloWho' ? .7 : e.id !== 'nxName' ? .78 : innerWidth >= 960 ? .36 : .5;
       e.style.fontSize = Math.max(min, k) * fs + 'px';
       if (k < min && (getSize() !== 'm' || e.id)) { e.style.fontSize = ''; e.classList.add('two'); }       // 글자를 크게 해 둔 폰은 자르지 말고 두 줄로
     });
