@@ -63,13 +63,13 @@
     const m = hm(t) % 1440, h = Math.floor(m / 60), w = h < 1 || h >= 22 ? '밤' : h < 6 ? '새벽' : h < 12 ? '오전' : h < 18 ? '오후' : '저녁';
     return w + ' ' + (h % 12 || 12) + ':' + String(m % 60).padStart(2, '0');
   }
-  // 지금 출석할 수 있는 예배, 없으면 다음 예배
+  // 지금 출석할 수 있는 예배, 없으면 다음 예배. quiet(날마다 있는 새벽기도회 등)는 출석은 받되 첫 화면에는 안내하지 않음
   function nextService() {
     const t = kst(), cur = serviceAt();
-    if (cur) return { now: true, s: cur };
+    if (cur && !cur.quiet) return { now: true, s: cur };
     for (let i = 0; i < 15; i++) {
       const k = dayOff(i);
-      const s = onDay(k).filter(x => i || hm(x.start) > t.min).sort((a, b) => hm(a.start) - hm(b.start) || !!b.date - !!a.date)[0];
+      const s = onDay(k).filter(x => !x.quiet && (i || hm(x.start) > t.min)).sort((a, b) => hm(a.start) - hm(b.start) || !!b.date - !!a.date)[0];
       if (s) return { now: false, s, day: i === 0 ? '오늘' : i === 1 ? '내일' : i > 6 ? koDate(k.date) : DOWS[k.dow] };
     }
     return null;
@@ -110,7 +110,7 @@
   function applyColor(c) { const v = c === 'plum' ? '' : c; raw.set('jjc_color', v); setAttr('data-color', v); paintBar(); }
   const SIZE_NAME = { m: '보통', l: '크게', xl: '아주 크게' };
   function getSize() { const z = raw.get('jjc_size'); return SIZE_NAME[z] ? z : 'm'; }
-  function applySize(z) { const v = z === 'm' ? '' : z; raw.set('jjc_size', v); setAttr('data-size', v); }
+  function applySize(z) { const v = z === 'm' ? '' : z; raw.set('jjc_size', v); setAttr('data-size', v); fitText(); }
   function markTheme() {
     const on = (sel, key, cur) => document.querySelectorAll(sel).forEach(b => { const y = b.dataset[key] === cur; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
     on('#thMode button', 'mode', getTheme()); on('#thColor button', 'colorSet', getColor()); on('#thSize button', 'sizeSet', getSize());
@@ -262,7 +262,7 @@
       const d = await sheetGet({ action: 'apps', pin: pinNow() });
       if (!d || !d.ok || !Array.isArray(d.items)) return;
       sheetAt = Date.now();
-      if (Array.isArray(d.services) && d.sv >= 2) { setServices(d.services); renderSvcAdmin(); tickHome(); }
+      if (Array.isArray(d.services) && d.sv >= 3) { setServices(d.services); renderSvcAdmin(); tickHome(); }
       const same = JSON.stringify(d.items) === JSON.stringify(SHEET_ROWS);
       SHEET_ROWS = d.items;
       store.set('jjc_apps_cache', d.items.filter(x => !x.target || x.target === 'all'));
@@ -280,12 +280,12 @@
   function untilText(a) {
     if (!a.open || !a.close) return '';
     const d = Math.round((Date.parse(a.close) - Date.parse(kst().date)) / 864e5), p = a.close.split('-');
-    return d < 0 ? '' : d === 0 ? '오늘까지' : d <= 7 ? d + '일 남음' : +p[1] + '월 ' + +p[2] + '일까지';
+    return d < 0 ? '' : d === 0 ? '오늘까지' : d <= 7 ? d + '일 남음' : +p[1] + '/' + +p[2] + '까지';
   }
   const SPECIAL = ['summary', 'phonebook', 'mokcheck', 'mokstat'];
   function cardHtml(a, cls) {
     const u = untilText(a);
-    const inner = iconHtml(a) + '<span class="tx"><b class="nm">' + esc(a.title) + '</b><span class="ds">' + esc(a.desc || '') + '</span></span>' + (u ? '<span class="until">' + u + '</span>' : '');
+    const inner = '<span class="md">' + iconHtml(a) + '</span><span class="tx"><b class="nm">' + esc(a.title) + '</b><span class="ds">' + esc(a.desc || '') + '</span></span>' + (u ? '<span class="until">' + u + '</span>' : '');
     const go = '<span class="go">' + svg('go') + '</span>';
     if (a.special === 'mokja') {
       const has = !!mokjaKey();
@@ -321,10 +321,11 @@
     }
     return out;
   }
+  const SEC_EN = { worship: 'Worship &amp; Word', season: 'Season &amp; Mission', grow: 'Education &amp; Club', office: 'Church Office', etc: 'More' };   // PC 화면의 작은 글자
   function sectionHtml(sec, half) {
     const items = sec.items.filter(isOpen);
     if (!items.length) return '';
-    return '<section class="sec sec-' + esc(sec.id) + (half ? ' half' : '') + '" data-n="' + Math.min(items.length, 7) + '"><h2>' + esc(sec.title) + '</h2><div class="tiles">' + items.map(a => cardHtml(a, 'tile')).join('') + '</div></section>';
+    return '<section class="sec sec-' + esc(sec.id) + (half ? ' half' : '') + '"><div class="sh"><div>' + (SEC_EN[sec.id] ? '<span class="eng" aria-hidden="true">' + SEC_EN[sec.id] + '</span>' : '') + '<h2>' + esc(sec.title) + '</h2></div><span class="cnt"><b>' + items.length + '</b>개</span></div><div class="tiles">' + items.map(a => cardHtml(a, 'tile')).join('') + '</div></section>';
   }
   function renderNext() {
     const n = nextService(), box = document.querySelector('.next');
@@ -350,7 +351,23 @@
     pn.hidden = !queue.length;
     pn.textContent = queue.length ? '보관한 출석 ' + queue.length + '건은 자동으로 다시 보냅니다' : '';
     $('sections').innerHTML = sectionsHtml(APPS.sections);
+    fitText();
   }
+  // 앱 제목·설명·인사말이 두 줄로 밀리지 않게: 칸보다 길면 글자를 조금 줄임 (그래도 넘치면 …)
+  function fitText() {
+    const l = [...document.querySelectorAll('.tile .nm,.tile .ds,.row .nm,.row .ds,#helloMsg')];
+    l.forEach(e => { e.style.fontSize = ''; e.classList.remove('two'); });
+    l.map(e => { const box = e.id ? e.parentNode : e; return [e, box.clientWidth, e.scrollWidth, parseFloat(getComputedStyle(e).fontSize)]; }).forEach(([e, w, need, fs]) => {
+      if (!w || need <= w) return;
+      if (e.id && need > w * 1.16) return e.classList.add('two');                    // 인사말이 아주 길거나 글자를 크게 해 둔 경우만 두 줄
+      const k = Math.floor(w / need * 98) / 100;
+      e.style.fontSize = Math.max(.78, k) * fs + 'px';
+      if (k < .78 && getSize() !== 'm') { e.style.fontSize = ''; e.classList.add('two'); }                 // 글자를 크게 해 둔 폰은 자르지 말고 두 줄로
+    });
+  }
+  let fitT = 0;
+  addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitText, 120); });
+  if (document.fonts && document.fonts.addEventListener) { document.fonts.addEventListener('loadingdone', fitText); document.fonts.ready.then(fitText); }   // 글꼴이 늦게 오면 다시 맞춤
   // 화면을 켜 둔 채 시간이 지나도 '다음 예배'와 출석 표시가 맞도록
   const tickHome = () => { if (profile && !$('main').hidden) { renderNext(); renderAtt(); } };
   setInterval(tickHome, 30000);
@@ -375,6 +392,7 @@
       (r === 'pastor' && pastorList ? zone(st.pastorTitle || '목회자 전용', '목회자 PIN에서만 보여요', rows(pastorList)) : '') +
       zone('사역자·목자', '', (rows(staffList) || '<p class="muted">아직 열린 앱이 없어요.</p>') + '<div id="summaryBox"></div>') +
       (r === 'pastor' ? '<section class="zone adm"><div id="svcAdmin"></div></section><section class="zone adm"><div id="appAdmin"></div>' + (CFG.CARD_VERIFY ? '<div id="cardAdmin"></div>' : '') + '</section>' : '');
+    fitText();
     if (r === 'pastor') { renderSvcAdmin(); loadAppAdmin(); }
     if (r === 'pastor' && CFG.CARD_VERIFY) loadCardAdmin();
   }
@@ -578,7 +596,7 @@
   const restOver = s => !!(s.rest && s.restTo && s.restTo < kst().date);
   function renderSvcAdmin() {
     const box = $('svcAdmin'); if (!box) return;
-    const li = s => '<div class="app-li"><div class="nm">' + esc(s.name) + (s.date ? '' : restTag(s)) + '</div>' +
+    const li = s => '<div class="app-li"><div class="nm">' + esc(s.name) + (s.date ? '' : restTag(s) + (s.quiet ? '<span class="tag">첫 화면 안내 안 함</span>' : '')) + '</div>' +
       '<div class="muted">' + esc(svcWhen(s) + (s.place ? ' · ' + s.place : '')) + '</div>' +
       (svcLive ? '<div class="app-ops"><button type="button" class="btn" data-svc-op="edit" data-id="' + esc(s.id) + '">고치기</button>' +
         (s.date ? '<button type="button" class="btn danger-soft" data-svc-op="del" data-id="' + esc(s.id) + '">지우기</button>'
@@ -624,7 +642,7 @@
     $('svStart').value = s ? s.start : ''; $('svPlace').value = s ? s.place || '' : '은혜홀';
     $('svFrom').value = s ? s.from : ''; $('svTo').value = s ? s.to.replace('24:', '00:') : '';
     const rest = !!(s && s.rest && !restOver(s));
-    $('svRest').checked = rest; $('svRestDates').hidden = !rest;
+    $('svShow').checked = !(s && s.quiet); $('svRest').checked = rest; $('svRestDates').hidden = !rest;
     $('svRestFrom').value = rest ? s.restFrom || '' : ''; $('svRestTo').value = rest ? s.restTo || '' : '';
     $('svDel').hidden = !s; svErr(''); $('svSave').disabled = false; $('svcModal').hidden = false;
     if (!s) $('svName').focus();
@@ -637,7 +655,7 @@
       const e = v('svDateTo');
       if (e && e < s.date) return svErr('마지막 날이 첫날보다 빨라요');
       if (e > s.date) { s.dateTo = e; s.dow = svPicked('svDow'); } }
-    else { s.dow = svPicked('svDow'); if (!s.dow.length) return svErr('요일을 골라 주세요'); s.nth = svPicked('svNth'); }
+    else { s.dow = svPicked('svDow'); if (!s.dow.length) return svErr('요일을 골라 주세요'); s.nth = svPicked('svNth'); s.quiet = !$('svShow').checked; }
     if (!s.start) return svErr('시작 시각을 골라 주세요');
     if (!s.from || !s.to) return svErr('출석 받는 시간을 골라 주세요');
     if (rest) {
@@ -1393,7 +1411,7 @@
     tab = k;
     document.querySelectorAll('.tabbar button[data-tab]').forEach(x => { const on = x.dataset.tab === k; x.classList.toggle('on', on); on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); });
     document.querySelectorAll('.tab').forEach(t => { t.hidden = t.id !== 'tab-' + k; });
-    if (k === 'staff') renderStaff();
+    if (k === 'staff') renderStaff(); else fitText();
     hideAllPw(document); window.scrollTo(0, 0); onScroll(); layer();
   }
   const openModals = () => Array.from(document.querySelectorAll('.modal:not([hidden])'));

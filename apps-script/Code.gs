@@ -15,13 +15,14 @@ var DEDUP_MINUTES = 5;          // 같은 날·같은 예배·같은 사람이 �
 var LOCATIONS = { main_hall: '은혜홀', faith_hall: '믿음홀' };
 // 처음 기본 예배 시간표. 시트에 「예배시간」 탭이 생긴 뒤에는 그 탭이 진짜 시간표이고, 교인앱(목회자 PIN → 예배 시간)에서 고칩니다.
 // dow: 0=일 … 6=토, nth: 매월 몇째(1~5, 9=마지막, 없으면 매주), from 이상 ~ to 미만에 찍으면 그 예배 출석, rest: 방학 중
+// quiet: 첫 화면 「다음 예배」에 안내하지 않음(출석은 그대로 받음)
 var SERVICES = [
   { id: 'sun1',  name: '주일 1부',      dow: [0], start: '08:50', from: '08:00', to: '10:15', place: '은혜홀' },
   { id: 'sun2',  name: '주일 2부',      dow: [0], start: '10:40', from: '10:15', to: '13:00', place: '은혜홀' },
   { id: 'sun3',  name: '주일 오후찬양', dow: [0], start: '14:00', from: '13:00', to: '16:00', place: '은혜홀' },
   { id: 'wed',   name: '수요예배',      dow: [3], start: '19:30', from: '18:30', to: '21:30', place: '은혜홀' },
   { id: 'fri',   name: '금향로기도회',  dow: [5], start: '21:00', from: '20:00', to: '24:00', place: '은혜홀', rest: true },
-  { id: 'dawn',  name: '새벽기도회',    dow: [1, 2, 3, 4, 5], start: '05:30', from: '04:30', to: '07:00', place: '믿음홀' },
+  { id: 'dawn',  name: '새벽기도회',    dow: [1, 2, 3, 4, 5], start: '05:30', from: '04:30', to: '07:00', place: '믿음홀', quiet: true },
   { id: 'updream', name: '업드림기도회', dow: [6], nth: [1], start: '06:00', from: '05:00', to: '08:00', place: '' }
 ];
 var HEADERS = ['타임스탬프', '날짜', '성명', '소속 목장', '연락처 뒷자리', '예배 구분', '스캔 위치/경로', '동반 여부'];
@@ -252,7 +253,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.action === 'card_status') return cardStatus_(p);
   if (p.action === 'card_list') return cardList_(p);
-  if (p.action === 'apps') return json_({ ok: true, items: appsList_(pinRole_(p.pin, p)), services: services_(), sv: 2 });
+  if (p.action === 'apps') return json_({ ok: true, items: appsList_(pinRole_(p.pin, p)), services: services_(), sv: 3 });
   if (p.action === 'apps_all') return appsAll_(p);
   if (p.action !== 'summary') return json_({ ok: true, app: '장유중앙교회 교인앱 출석', time: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm') });
 
@@ -486,46 +487,51 @@ function appDelete_(b) {
 // 시트 「예배시간」 탭에 한 줄이 예배 하나입니다. 날짜가 비어 있으면 정기 예배(요일마다), 날짜가 있으면 특별 예배입니다.
 // 정기 예배: '매월 몇째'에 1, 2, 마지막처럼 적으면 그 주만, 비우면 매주입니다.
 // 특별 예배: '끝 날짜'까지 적으면 그날까지 날마다 있습니다(요일도 적으면 그 요일만).
+// '첫 화면 안내'에 '안 함'이라고 적으면 「다음 예배」에 나오지 않습니다(출석은 그대로 받음).
 // 상태가 '방학'이면 쉽니다. 쉬는 첫날·마지막 날을 적으면 그 기간만 쉬고, 비우면 '진행'으로 바꿀 때까지 쉽니다.
 var SERVICE_SHEET = '예배시간';
-var SERVICE_HEADERS = ['id', '예배 이름', '요일', '날짜(특별 예배)', '시작', '출석 받기 시작', '출석 받기 끝', '장소', '상태', '쉬는 첫날', '쉬는 마지막 날', '수정일', '매월 몇째(비우면 매주)', '끝 날짜(특별 예배)'];
+var SERVICE_HEADERS = ['id', '예배 이름', '요일', '날짜(특별 예배)', '시작', '출석 받기 시작', '출석 받기 끝', '장소', '상태', '쉬는 첫날', '쉬는 마지막 날', '수정일', '매월 몇째(비우면 매주)', '끝 날짜(특별 예배)', '첫 화면 안내'];
 var DOW_KO = '일월화수목금토';
 
 function servicesSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(SERVICE_SHEET);
   if (!sh) {
     sh = ss.insertSheet(SERVICE_SHEET);
-    sh.getRange('A:N').setNumberFormat('@');
+    sh.getRange('A:O').setNumberFormat('@');
     sh.getRange(1, 1, 1, SERVICE_HEADERS.length).setValues([SERVICE_HEADERS]).setFontWeight('bold').setBackground('#FFF1CC');
     sh.setFrozenRows(1);
     sh.getRange(2, 1, SERVICES.length, SERVICE_HEADERS.length).setValues(SERVICES.map(serviceToRow_));
-  } else if (oldTab_(sh)) {                                             // 2026-12-25 판이 만든 탭이면 새 칸을 더하고 바뀐 예배를 맞춤
-    var before = rowsOf_(sh), after = upgradeRows_(before);
+  } else if (oldTab_(sh)) {                                             // 먼저 배포한 판이 만든 탭이면 새 칸을 더하고 바뀐 예배를 맞춤
+    var before = rowsOf_(sh), after = upgradeRows_(before, noNth_(sh));
     after.forEach(function (row, i) {
       if (!before[i]) sh.getRange(i + 2, 1, 1, SERVICE_HEADERS.length).setNumberFormat('@').setValues([row]);
-      else [2, 4].forEach(function (c) { if (row[c] !== before[i][c]) sh.getRange(i + 2, c + 1, 1, 1).setNumberFormat('@').setValues([[row[c]]]); });
+      else [2, 4, 14].forEach(function (c) { if (row[c] !== before[i][c]) sh.getRange(i + 2, c + 1, 1, 1).setNumberFormat('@').setValues([[row[c]]]); });
     });
     sh.getRange(1, 1, 1, SERVICE_HEADERS.length).setValues([SERVICE_HEADERS]).setFontWeight('bold').setBackground('#FFF1CC');
   }
   return sh;
 }
-function oldTab_(sh) { return String(sh.getRange(1, 13, 1, 1).getDisplayValues()[0][0]).trim() === ''; }
-// 처음 기본값 그대로인 줄만 고칩니다: 주일 2부 10:40, 새벽기도회 월~금, 업드림기도회(매월 첫째 토요일) 추가
-function upgradeRows_(rows) {
+function blank_(sh, col) { return String(sh.getRange(1, col, 1, 1).getDisplayValues()[0][0]).trim() === ''; }
+function oldTab_(sh) { return blank_(sh, 15); }                          // '첫 화면 안내' 칸이 없는 옛 탭
+function noNth_(sh) { return blank_(sh, 13); }                           // '매월 몇째' 칸도 없는 더 옛 탭
+// 처음 기본값 그대로인 줄만 고칩니다: 주일 2부 10:40, 새벽기도회 월~금, 업드림기도회(매월 첫째 토요일) 추가. 새벽기도회는 첫 화면 안내에서 뺌
+function upgradeRows_(rows, noNth) {
   var out = rows.map(function (r) {
     r = r.slice();
+    if (r[0] === 'dawn' && !r[14]) r[14] = '안 함';
+    if (!noNth) return r;
     if (r[0] === 'sun2' && time_(r[4]) === '10:50') r[4] = '10:40';
     if (r[0] === 'dawn' && r[2] === '월,화,수,목,금,토') r[2] = '월,화,수,목,금';
     return r;
   });
-  var has = out.some(function (r) { return r[0] === 'updream' || String(r[1]).replace(/\s/g, '').indexOf('업드림') > -1; });
+  var has = !noNth || out.some(function (r) { return r[0] === 'updream' || String(r[1]).replace(/\s/g, '').indexOf('업드림') > -1; });
   if (!has) out.push(serviceToRow_(SERVICES.filter(function (s) { return s.id === 'updream'; })[0]));
   return out;
 }
 function serviceToRow_(s) {
   return [s.id, s.name, (s.dow || []).map(function (d) { return DOW_KO.charAt(d); }).join(','), s.date || '', s.start, s.from, s.to, s.place || '',
           s.rest ? '방학' : '진행', s.restFrom || '', s.restTo || '', today_(),
-          (s.nth || []).map(function (n) { return n === 9 ? '마지막' : n; }).join(','), s.dateTo || ''];
+          (s.nth || []).map(function (n) { return n === 9 ? '마지막' : n; }).join(','), s.dateTo || '', s.quiet ? '안 함' : ''];
 }
 function time_(v) {
   var m = /^(\d{1,2}):(\d{2})$/.exec(plain_(v).trim());
@@ -548,6 +554,7 @@ function serviceFromRow_(v) {
     s.dow = dow;
     var nth = nthList_(v[12]);
     if (nth.length) s.nth = nth;
+    if (/안\s*함/.test(String(v[14]))) s.quiet = true;
   }
   if (!s.id || !s.name || !s.start || !s.from || !s.to || (!date && !dow.length)) return null;     // 잘못 적힌 줄은 건너뜀
   if (!date && plain_(v[8]).trim() === '방학') { s.rest = true; s.restFrom = realDate_(v[9]); s.restTo = realDate_(v[10]); }
@@ -557,7 +564,7 @@ function nthList_(v) {                                                  // '1', 
   var t = Array.isArray(v) ? v.join(',') : String(v === undefined ? '' : v);
   return [[1, /1|첫/], [2, /2|둘/], [3, /3|셋/], [4, /4|넷/], [5, /5|다섯/], [9, /9|마지막/]].filter(function (x) { return x[1].test(t); }).map(function (x) { return x[0]; });
 }
-function serviceRows_(sh) { var rows = rowsOf_(sh); return rows.length && oldTab_(sh) ? upgradeRows_(rows) : rows; }
+function serviceRows_(sh) { var rows = rowsOf_(sh); return rows.length && oldTab_(sh) ? upgradeRows_(rows, noNth_(sh)) : rows; }
 function rowsOf_(sh) {
   var n = sh ? sh.getLastRow() - 1 : 0;
   return n > 0 ? sh.getRange(2, 1, n, SERVICE_HEADERS.length).getDisplayValues() : [];
@@ -602,6 +609,7 @@ function serviceSave_(b) {
     s.dow = dowList_(a.dow);
     if (!s.dow.length) return bad('요일을 골라 주세요');
     s.nth = nthList_(a.nth);
+    s.quiet = !!a.quiet;
     if (a.rest) {
       s.rest = true; s.restFrom = realDate_(a.restFrom); s.restTo = realDate_(a.restTo);
       if ((a.restFrom && !s.restFrom) || (a.restTo && !s.restTo)) return bad('쉬는 날짜가 올바르지 않아요');

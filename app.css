@@ -79,7 +79,8 @@ h1,h2,p{margin:0}
 .hero .disc{width:20rem;height:20rem;right:-8rem;top:-5.75rem}
 .hello{position:relative;max-width:11.5rem;font-size:1.0625rem;line-height:1.45;color:var(--hero-dim)}
 .hello b{display:block;font-size:1.375rem;font-weight:700;color:#fff;line-height:1.3;margin-bottom:.25rem}
-.next{position:relative;margin-top:2.25rem;display:flex;flex-direction:column}
+#helloMsg{display:block;white-space:nowrap}#helloMsg.two,.tx .two{white-space:normal!important}
+.next{position:relative;margin-top:2.5rem;display:flex;flex-direction:column}
 .next-l{font-size:1rem;font-weight:600;color:var(--hero-dim)}
 .next-t{font-size:min(2.625rem,11.5vw);font-weight:800;line-height:1.15;letter-spacing:-.035em}
 .next-p{font-size:1.3125rem;font-weight:600;margin-top:.25rem;letter-spacing:-.02em}
@@ -105,9 +106,20 @@ h1,h2,p{margin:0}
 .band-n .bx .i{width:1.25rem;height:1.25rem}
 
 /* ---------- 앱 타일 ---------- */
+/* 묶음 색 (PC에서 앱 그림 뒤에 깔리는 판 --pn, 작은 글자 --pt) */
+:root{--p-yel:#FFF2CC;--p-pink:#FFE6F0;--p-grn:#DCF6E8;--p-blu:#E6F2FF;--p-gry:#EFEFF2;--t-yel:#8A6100;--t-pink:#C2185B;--t-grn:#0B7A4B;--t-blu:#1260B0}
+:root[data-theme=dark]{--p-yel:#3B3218;--p-pink:#3D2130;--p-grn:#173527;--p-blu:#192C40;--p-gry:#2B2B31;--t-yel:#F2CB6B;--t-pink:#FF9DC2;--t-grn:#7FDDB0;--t-blu:#94C7FA}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--p-yel:#3B3218;--p-pink:#3D2130;--p-grn:#173527;--p-blu:#192C40;--p-gry:#2B2B31;--t-yel:#F2CB6B;--t-pink:#FF9DC2;--t-grn:#7FDDB0;--t-blu:#94C7FA}}
+.sec,.zone{--pn:var(--p-gry);--pt:var(--muted)}
+.sec-worship{--pn:var(--p-yel);--pt:var(--t-yel)}
+.sec-season{--pn:var(--p-pink);--pt:var(--t-pink)}
+.sec-grow{--pn:var(--p-grn);--pt:var(--t-grn)}
+.sec-office,.zone{--pn:var(--p-blu);--pt:var(--t-blu)}
 .sec{margin-top:1.75rem}
 .sec h2,.zone h2,.grp h2{font-size:1.25rem;font-weight:700;letter-spacing:-.02em;margin-bottom:.75rem}
-.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.625rem}
+.sh .eng,.sh .cnt{display:none}
+.tiles{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}
+.md{display:contents}
 .ic{flex:none;width:3.25rem;height:3.25rem;border-radius:1rem;overflow:hidden;display:grid;place-items:center;font-size:1.75rem;line-height:1}
 .ic img{width:100%;height:100%;object-fit:cover;display:block}
 .ic.gl{color:#fff}.ic.gl .i{width:1.875rem;height:1.875rem;stroke-width:1.7}
@@ -116,17 +128,12 @@ h1,h2,p{margin:0}
 .nm{display:block;font-size:1.0625rem;font-weight:700;line-height:1.3;color:var(--ink)}
 .ds{display:block;font-size:.9375rem;line-height:1.35;color:var(--muted);margin-top:.125rem}
 .go{color:var(--muted);display:flex}.go .i{width:1.25rem;height:1.25rem}
-.tile{position:relative;display:flex;flex-direction:column;gap:.75rem;padding:1rem;border:0;border-radius:var(--r);background:var(--field);text-align:left;text-decoration:none;color:inherit;min-width:0}
-.tile .go{display:none}
+.tile{position:relative;display:flex;align-items:center;gap:.875rem;padding:.8125rem 1rem .8125rem .875rem;border:0;border-radius:var(--r);background:var(--field);text-align:left;text-decoration:none;color:inherit;min-width:0}
+.tile .tx{flex:1}.tile .nm{font-size:1.125rem}
+.tile .nm,.tile .ds,.row .nm,.row .ds{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 두 줄로 밀리지 않게. 넘치면 app.js 의 fitText 가 글자를 조금 줄임 */
+.tile .until~.go{display:none}
 .tile:active,.row:active{background:var(--press)}
-.tile .until{position:absolute;right:.875rem;top:.875rem}
-.tile:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;align-items:center}
-.tile:last-child:nth-child(odd) .tx{flex:1}
-.tile:last-child:nth-child(odd) .until{position:static}
 .until{flex:none;font-size:.875rem;font-weight:700;color:var(--brand-deep);background:var(--tint);border-radius:99px;padding:.1875rem .625rem;white-space:nowrap}
-.sec-worship .tile{min-height:9.5rem;justify-content:space-between}
-.sec-worship .tile:last-child:nth-child(odd){min-height:0}
-.sec-worship .nm{font-size:1.1875rem}
 .soon{opacity:.65}
 
 /* ---------- 다른 탭 머리 ---------- */
@@ -360,17 +367,40 @@ main{padding-bottom:calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom))}
 .ms-abs{padding:.625rem .75rem;background:var(--soft);border-radius:0 0 .75rem .75rem;font-size:1rem}
 
 @media (max-width:359px){.btn-card{padding:0 .75rem}.next-t{font-size:2.25rem}}
-/* 아주 큰 글자에서는 앱을 한 줄에 하나씩 */
-:root[data-size=xl] .tiles{grid-template-columns:minmax(0,1fr)}
-:root[data-size=xl] .tile{flex-direction:row;align-items:center;min-height:0;justify-content:flex-start}
-:root[data-size=xl] .tile .tx{flex:1}:root[data-size=xl] .tile .until{position:static}
 :root[data-size=xl] .hero-act{flex-wrap:wrap}:root[data-size=xl] .hero-act button{flex:1 1 100%}
 :root[data-size=l] .hero .disc{right:-9.5rem}:root[data-size=xl] .hero .disc{right:-11.5rem}
+@media (max-width:599px){
+  /* 인사말이 로고 옆에 한 줄로 들어가게 로고를 살짝 작게 (구도는 그대로) */
+  :root:not([data-size]) .hero .disc{width:17rem;height:17rem;right:-7rem;top:-4.5rem}
+  :root:not([data-size]) .hello{max-width:min(13.5rem,calc(100vw - 11rem));font-size:1rem}
+  :root[data-size] .hero .disc{width:272px;height:272px;right:-120px;top:-64px}:root[data-size=xl] .hero .disc{right:-140px;top:-58px}
+  :root[data-size] .hello{max-width:calc(100vw - 165px)}
+  /* 글자를 크게 해 둔 폰: 남은 날짜를 설명 아래로 내려 제목 자리를 넓힘 */
+  :root[data-size] .tile{flex-wrap:wrap}
+  :root[data-size] .tile .go{display:none}
+  :root[data-size] .tile .ic{width:2.75rem;height:2.75rem;border-radius:.875rem}
+  :root[data-size] .tile .tx{flex:1 1 calc(100% - 3.75rem)}
+  :root[data-size] .tile .until{margin:-.375rem 0 0 3.625rem}
+}
+@media (max-width:349px){                              /* 아주 좁은 폰도 같은 방식 */
+  .hero-act{gap:.5rem}.btn-qr{font-size:1.125rem;gap:.375rem}.btn-qr .i{width:1.375rem;height:1.375rem}.btn-card{padding:0 .625rem;gap:.375rem}
+  :root[data-size=l] .hero-act{flex-wrap:wrap}:root[data-size=l] .hero-act button{flex:1 1 100%}
+  .tile{flex-wrap:wrap}.tile .go{display:none}
+  .tile .ic{width:2.75rem;height:2.75rem;border-radius:.875rem}
+  .tile .tx{flex:1 1 calc(100% - 3.75rem)}
+  .tile .until{margin:-.375rem 0 0 3.625rem}
+}
 
 /* ---------- 태블릿 ---------- */
 @media (min-width:600px){
   :root{font-size:112.5%}:root[data-size=l]{font-size:125%}:root[data-size=xl]{font-size:137.5%}
   .wrap{max-width:42rem}
+  .hello{max-width:26rem}
+}
+@media (min-width:720px) and (max-width:959px){
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:.625rem}
+  .tile .go{display:none}.tile .ic{width:2.875rem;height:2.875rem;border-radius:.875rem}
+  :root[data-size=xl] .tiles{grid-template-columns:minmax(0,1fr)}
 }
 /* ---------- PC: 넓은 화면을 다 쓰고, 메뉴는 위로 ---------- */
 @media (min-width:960px){
@@ -399,24 +429,34 @@ main{padding-bottom:calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom))}
   :root[data-size=xl] .hero-act .btn-card{flex:0 0 auto}
   .btn-qr:hover{background:#F6EDF4}.btn-card:hover{background:rgba(255,255,255,.22)}
 
-  #sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1rem;padding-top:.75rem}
-  .sec{grid-column:1/-1;margin-top:2.25rem}.sec.half{grid-column:auto}
-  .sec h2{font-size:1.375rem;margin-bottom:.875rem}
-  .tiles,:root[data-size=xl] .tiles{gap:1rem;grid-template-columns:repeat(4,minmax(0,1fr))}
-  .sec[data-n="1"] .tiles{grid-template-columns:minmax(0,1fr)!important}
-  .sec[data-n="2"] .tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-  .sec[data-n="3"] .tiles,.sec[data-n="5"] .tiles,.sec[data-n="6"] .tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-  .tile,:root[data-size=xl] .tile,.tile:last-child:nth-child(odd){grid-column:auto;flex-direction:column;align-items:stretch;justify-content:space-between;gap:1rem;min-height:10rem;padding:1.375rem}
-  .tile:last-child:nth-child(odd) .tx,:root[data-size=xl] .tile .tx{flex:none}
-  .tile .until,.tile:last-child:nth-child(odd) .until,:root[data-size=xl] .tile .until{position:absolute;right:1.25rem;top:1.25rem}
-  .sec[data-n="1"] .tile{flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;min-height:7rem!important}
-  .sec[data-n="1"] .tile .tx{flex:1!important}.sec[data-n="1"] .tile .until{position:static!important}
-  .tile .ic{width:3.75rem;height:3.75rem;border-radius:1.125rem}
-  .tile .nm{font-size:1.1875rem}.tile .ds{font-size:1rem}
-  .tile:hover,.row:hover{background:var(--press)}
+  /* 앱: 「사역 메인 보드」처럼 색 판 위에 앱 그림, 그 아래 제목과 설명. 어느 묶음이든 한 줄에 네 칸 */
+  #sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1.25rem;padding-top:.75rem}
+  .sec{grid-column:1/-1;margin-top:2.75rem}.sec.half{grid-column:auto}
+  .sh{display:flex;align-items:flex-end;margin-bottom:1rem}.sh>div{flex:1}
+  .sh .eng{display:block;font-size:.75rem;font-weight:700;letter-spacing:.1em;line-height:1.4;text-transform:uppercase;color:var(--pt)}
+  .sec .sh h2{font-size:1.5rem;font-weight:800;margin:0;line-height:1.3}
+  .sec.half .sh>div{flex:none}.sec.half .cnt{margin-left:.5rem}
+  .sh .cnt{display:block;font-size:.875rem;color:var(--muted)}.sh .cnt b{color:var(--ink)}
+  .tiles,.rows{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.75rem 1.25rem;align-items:start}
+  .sec.half .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tile,.rows .row,.rows .row.has-opts{position:relative;display:flex;flex-flow:column nowrap;align-items:stretch;gap:.75rem;width:auto;min-height:0;margin:0;padding:0;border-radius:.625rem;background:none}
+  .tile .tx,.rows .row .tx{flex:none;padding:0 .125rem}
+  .tile .go,.rows .go{display:none}
+  .md{display:grid;place-items:center;position:relative;aspect-ratio:16/10;border-radius:.625rem;background:var(--pn);transition:filter .15s}
+  .md::after{content:"";position:absolute;left:50%;top:calc(50% + 3rem);width:4.25rem;height:.5rem;margin-left:-2.125rem;border-radius:50%;background:rgba(0,0,0,.2);filter:blur(3px)}
+  .md .ic{position:relative;z-index:1;width:5.25rem;height:5.25rem;border-radius:1.25rem;font-size:2.5rem;transform:rotate(-4deg);transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+  .md .ic.gl .i{width:2.875rem;height:2.875rem}.md .ic.em{background:#FFFDF8}
+  :nth-child(4n+2)>.md .ic{transform:rotate(3.5deg)}:nth-child(4n+3)>.md .ic{transform:rotate(-2.5deg)}:nth-child(4n)>.md .ic{transform:rotate(4.5deg)}
+  .tile .nm,.rows .nm{font-size:1.125rem}.tile .ds,.rows .ds{font-size:.9375rem}
+  .tile .until,.rows .until{position:absolute;left:.625rem;top:.625rem;z-index:2;border-radius:.375rem;padding:.125rem .5rem;background:#1B1B1F;color:#fff;font-size:.8125rem}
+  .tile:hover,.rows .row:hover,.tile:active,.rows .row:active{background:none}
+  .tile:hover .md,.rows .row:hover .md{filter:brightness(.96)}
+  .tile:hover .ic,.rows .row:hover .ic{transform:rotate(0) scale(1.05)}
+  .tile:hover .nm,.rows .row:hover .nm{text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:2px}
+  .rows{margin-top:1rem}.rows .opts{padding:0;flex:none}
+  .opt-list .row:hover{background:var(--press)}
 
   .page-h{padding-top:4.5rem}.page-h h1{font-size:2.25rem;padding:1rem 0 1.75rem}
-  .rows{align-items:start;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem 3rem;margin-top:.5rem}
   .zone{padding:2rem 0}
   .adm #appAdmin .card,#svcAdmin .card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 3rem}
   #appAdmin .card>:not(.app-li),#svcAdmin .card>:not(.app-li){grid-column:1/-1}
@@ -447,7 +487,8 @@ main{padding-bottom:calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom))}
   :root[data-size] .tabbar button{padding:0 .75rem}
 }
 @media (max-width:359px){.hd-btn.set{font-size:0;gap:0;width:2.5rem;padding:0;justify-content:center}}
-@media (max-width:340px){:root[data-size=xl] .tabbar button{font-size:.75rem}}
+@media (max-width:340px){:root[data-size=l] .tabbar button,:root[data-size=xl] .tabbar button{font-size:.75rem}}
+@media (max-width:389px){:root[data-size=l] .hero-act{gap:.5rem}:root[data-size=l] .btn-qr{font-size:1.125rem}:root[data-size=l] .btn-qr .i{width:1.5rem;height:1.5rem}:root[data-size=l] .btn-card{padding:0 .75rem}}
 
 /* ---------- 등불 테마: 배치와 모양은 다른 색과 같고, 색만 예전 교인앱 (파란 배너 · 노란 QR 단추) ---------- */
 :root[data-color=lamp] .hero,:root[data-color=lamp] .ob-hero,:root[data-color=lamp] .idcard{background:var(--banner)}

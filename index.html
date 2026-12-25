@@ -24,7 +24,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <!-- 화면을 고쳐 올릴 때는 아래 세 곳의 ?v= 숫자만 같이 올리면 됩니다 (sw.js 등은 이 숫자를 따라갑니다) -->
-<link rel="stylesheet" href="app.css?v=8">
+<link rel="stylesheet" href="app.css?v=9">
 </head>
 <body>
 
@@ -426,6 +426,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
       </div>
       <p class="muted small sv-note">출석 받는 시간은 시작 1시간 전부터 2시간 뒤까지로 채워집니다. 자정을 넘겨도 괜찮아요.</p>
       <div id="svRestBox">
+        <label class="ck"><input id="svShow" type="checkbox"> 첫 화면 「다음 예배」에 안내하기</label>
         <label class="ck"><input id="svRest" type="checkbox"> 방학이에요 (쉬는 동안 안내하지 않기)</label>
         <div id="svRestDates" hidden>
           <div class="af-row dates">
@@ -444,7 +445,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
 
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="config.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="config.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
