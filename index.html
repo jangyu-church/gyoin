@@ -24,7 +24,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <!-- 화면을 고쳐 올릴 때는 아래 세 곳의 ?v= 숫자만 같이 올리면 됩니다 (sw.js 등은 이 숫자를 따라갑니다) -->
-<link rel="stylesheet" href="app.css?v=7">
+<link rel="stylesheet" href="app.css?v=8">
 </head>
 <body>
 
@@ -407,8 +407,14 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
     <div class="sheet-head"><strong id="svHead">특별 예배 넣기</strong><button id="svClose" class="x" type="button" aria-label="닫기">✕</button></div>
     <form id="svcForm" autocomplete="off" novalidate>
       <label>예배 이름<input id="svName" maxlength="20"></label>
-      <label id="svDateBox">날짜<input id="svDate" type="date"></label>
-      <fieldset id="svDowBox" class="dow"><legend>요일</legend><div id="svDow"><label><input type="checkbox" value="0"><span>일</span></label><label><input type="checkbox" value="1"><span>월</span></label><label><input type="checkbox" value="2"><span>화</span></label><label><input type="checkbox" value="3"><span>수</span></label><label><input type="checkbox" value="4"><span>목</span></label><label><input type="checkbox" value="5"><span>금</span></label><label><input type="checkbox" value="6"><span>토</span></label></div></fieldset>
+      <div id="svDateBox">
+        <div class="af-row dates">
+          <label>날짜<input id="svDate" type="date"></label>
+          <label>마지막 날 (하루면 비움)<input id="svDateTo" type="date"></label>
+        </div>
+      </div>
+      <fieldset id="svDowBox" class="dow"><legend id="svDowHead">요일</legend><div id="svDow"><label><input type="checkbox" value="0"><span>일</span></label><label><input type="checkbox" value="1"><span>월</span></label><label><input type="checkbox" value="2"><span>화</span></label><label><input type="checkbox" value="3"><span>수</span></label><label><input type="checkbox" value="4"><span>목</span></label><label><input type="checkbox" value="5"><span>금</span></label><label><input type="checkbox" value="6"><span>토</span></label></div></fieldset>
+      <fieldset id="svNthBox" class="dow nth"><legend>매월 몇째 (안 고르면 매주)</legend><div id="svNth"><label><input type="checkbox" value="1"><span>첫째</span></label><label><input type="checkbox" value="2"><span>둘째</span></label><label><input type="checkbox" value="3"><span>셋째</span></label><label><input type="checkbox" value="4"><span>넷째</span></label><label><input type="checkbox" value="5"><span>다섯째</span></label><label><input type="checkbox" value="9"><span>마지막</span></label></div></fieldset>
       <div class="af-row">
         <label>시작 시각<input id="svStart" type="time"></label>
         <label>장소<input id="svPlace" maxlength="12" list="svPlaces"></label>
@@ -438,7 +444,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
 
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="config.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="config.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

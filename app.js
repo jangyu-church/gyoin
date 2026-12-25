@@ -556,9 +556,17 @@
   const DOW1 = '일월화수목금토';
   const md = d => d ? +d.slice(5, 7) + '/' + +d.slice(8) : '';
   function svcWhen(s) {
-    if (s.date) return koDate(s.date) + ' ' + DOWS[new Date(s.date + 'T00:00:00Z').getUTCDay()] + ' ' + clock(s.start);
+    if (s.date) {
+      if (s.dateTo) return koDate(s.date) + ' ~ ' + koDate(s.dateTo) + ' ' + (s.dow && s.dow.length ? dowText(s) : '날마다') + ' ' + clock(s.start);
+      return koDate(s.date) + ' ' + DOWS[new Date(s.date + 'T00:00:00Z').getUTCDay()] + ' ' + clock(s.start);
+    }
+    return dowText(s) + ' ' + clock(s.start);
+  }
+  const NTH = { 1: '첫째', 2: '둘째', 3: '셋째', 4: '넷째', 5: '다섯째', 9: '마지막' };
+  function dowText(s) {
     const d = s.dow.slice().sort((a, b) => a - b), run = d.length > 2 && d.every((x, i) => !i || x === d[i - 1] + 1);
-    return (d.length === 7 ? '매일' : d.length === 1 ? '매주 ' + DOWS[d[0]] : run ? DOW1[d[0]] + '~' + DOW1[d[d.length - 1]] : d.map(x => DOW1[x]).join('·')) + ' ' + clock(s.start);
+    return (s.nth && s.nth.length ? '매월 ' + s.nth.map(n => NTH[n]).join('·') + ' ' : d.length === 1 && !s.date ? '매주 ' : '') +
+      (d.length === 7 ? '매일' : d.length === 1 ? DOWS[d[0]] : run ? DOW1[d[0]] + '~' + DOW1[d[d.length - 1]] : d.map(x => DOW1[x]).join('·'));
   }
   function restTag(s) {
     if (!s.rest) return '';
@@ -575,14 +583,14 @@
       (svcLive ? '<div class="app-ops"><button type="button" class="btn" data-svc-op="edit" data-id="' + esc(s.id) + '">고치기</button>' +
         (s.date ? '<button type="button" class="btn danger-soft" data-svc-op="del" data-id="' + esc(s.id) + '">지우기</button>'
           : '<button type="button" class="btn" data-svc-op="rest" data-id="' + esc(s.id) + '">' + (s.rest && !restOver(s) ? '다시 시작' : '방학 시작') + '</button>') + '</div>' : '') + '</div>';
-    const l = services(), t = kst().date, sp = l.filter(s => s.date && s.date >= t).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+    const l = services(), t = kst().date, sp = l.filter(s => s.date && (s.dateTo || s.date) >= t).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
     const wk = l.filter(s => !s.date).sort((a, b) => (Math.min(...a.dow) - Math.min(...b.dow)) || hm(a.start) - hm(b.start));
     box.innerHTML = '<div class="card"><h2>예배 시간</h2>' +
       (svcLive ? '<p class="muted small">여기서 바꾸면 성도님들 앱의 「다음 예배」와 출석 기록에 함께 적용돼요.</p><button type="button" class="btn primary big" data-svc-op="special">＋ 특별 예배 넣기</button>'
         : '<p class="muted small">출석 시트의 Apps Script를 새 판으로 배포하면 여기서 예배를 넣고 뺄 수 있어요. (GUIDE.md 1번)</p>') +
       (svcLive || sp.length ? '<div class="sub-h">특별 예배</div>' + (sp.map(li).join('') || '<p class="muted">넣어 둔 특별 예배가 없어요. 성탄절 · 송구영신 예배를 미리 넣어 두면 그날 안내돼요.</p>') : '') +
-      '<div class="sub-h">매주 예배</div>' + wk.map(li).join('') +
-      (svcLive ? '<button type="button" class="btn svc-add" data-svc-op="weekly">＋ 매주 예배 넣기</button>' : '') + '</div>';
+      '<div class="sub-h">정기 예배</div>' + wk.map(li).join('') +
+      (svcLive ? '<button type="button" class="btn svc-add" data-svc-op="weekly">＋ 정기 예배 넣기</button>' : '') + '</div>';
   }
   async function svcPost(payload) {
     const d = await gasPost(Object.assign({ pin: pinNow() }, payload));
@@ -595,14 +603,24 @@
   const pad = m => { m = (m + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
   function svErr(m) { const e = $('svErr'); e.hidden = !m; e.textContent = m || ''; }
   function svFill() { const v = $('svStart').value; if (svAuto && HM.test(v)) { $('svFrom').value = pad(hm(v) - 60); $('svTo').value = pad(hm(v) + 120); } }
+  const svPicked = id => [...document.querySelectorAll('#' + id + ' input:checked')].map(c => +c.value);
+  function svDays() {                                 // 특별 예배는 여러 날일 때만 요일을 물어봄
+    const many = $('svDateTo').value > $('svDate').value && !!$('svDate').value;
+    $('svDowBox').hidden = svForm.special && !many;
+    $('svDowHead').textContent = svForm.special ? '요일 (안 고르면 날마다)' : '요일';
+    $('svDateTo').min = $('svDate').value;
+  }
   function openSvc(s, special) {
     svForm = s ? { id: s.id, special: !!s.date } : { id: '', special };
     svAuto = !s;
-    $('svHead').textContent = s ? '예배 고치기' : special ? '특별 예배 넣기' : '매주 예배 넣기';
-    $('svDateBox').hidden = !svForm.special; $('svDowBox').hidden = svForm.special; $('svRestBox').hidden = svForm.special;
+    $('svHead').textContent = s ? '예배 고치기' : special ? '특별 예배 넣기' : '정기 예배 넣기';
+    $('svDateBox').hidden = !svForm.special; $('svNthBox').hidden = $('svRestBox').hidden = svForm.special;
     $('svName').value = s ? s.name : ''; $('svName').placeholder = special ? '예: 송구영신예배' : '예: 화요중보기도회';
     $('svDate').value = s && s.date ? s.date : ''; $('svDate').min = s ? '' : kst().date;
+    $('svDateTo').value = s && s.dateTo ? s.dateTo : ''; $('svDateTo').min = $('svDate').value;
+    document.querySelectorAll('#svNth input').forEach(c => { c.checked = !!(s && s.nth && s.nth.includes(+c.value)); });
     document.querySelectorAll('#svDow input').forEach(c => { c.checked = !!(s && s.dow && s.dow.includes(+c.value)); });
+    svDays();
     $('svStart').value = s ? s.start : ''; $('svPlace').value = s ? s.place || '' : '은혜홀';
     $('svFrom').value = s ? s.from : ''; $('svTo').value = s ? s.to.replace('24:', '00:') : '';
     const rest = !!(s && s.rest && !restOver(s));
@@ -615,8 +633,11 @@
     const v = id => $(id).value.trim(), rest = !svForm.special && $('svRest').checked;
     const s = { id: svForm.id, name: v('svName'), start: v('svStart'), from: v('svFrom'), to: v('svTo') === '00:00' ? '24:00' : v('svTo'), place: v('svPlace') };
     if (!s.name) return svErr('예배 이름을 적어 주세요');
-    if (svForm.special) { s.date = v('svDate'); if (!s.date) return svErr('날짜를 골라 주세요'); }
-    else { s.dow = [...document.querySelectorAll('#svDow input:checked')].map(c => +c.value); if (!s.dow.length) return svErr('요일을 골라 주세요'); }
+    if (svForm.special) { s.date = v('svDate'); if (!s.date) return svErr('날짜를 골라 주세요');
+      const e = v('svDateTo');
+      if (e && e < s.date) return svErr('마지막 날이 첫날보다 빨라요');
+      if (e > s.date) { s.dateTo = e; s.dow = svPicked('svDow'); } }
+    else { s.dow = svPicked('svDow'); if (!s.dow.length) return svErr('요일을 골라 주세요'); s.nth = svPicked('svNth'); }
     if (!s.start) return svErr('시작 시각을 골라 주세요');
     if (!s.from || !s.to) return svErr('출석 받는 시간을 골라 주세요');
     if (rest) {
@@ -1265,7 +1286,7 @@
       if (/^https:\/\/\S{4,}$/.test(u)) window.open(u, '_blank', 'noopener'); else afErr('먼저 https:// 로 시작하는 주소를 적어 주세요');
     });
     $('svcForm').addEventListener('submit', e => { e.preventDefault(); saveSvc(); });
-    $('svcForm').addEventListener('input', () => svErr(''));
+    $('svcForm').addEventListener('input', () => { svErr(''); svDays(); });
     $('svClose').addEventListener('click', () => { $('svcModal').hidden = true; });
     $('svStart').addEventListener('input', svFill);
     ['svFrom', 'svTo'].forEach(id => $(id).addEventListener('input', () => { svAuto = false; }));
