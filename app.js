@@ -59,6 +59,38 @@
     return pick(t, t.min) || pick(dayOff(-1, d), t.min + 1440) || null;             // 뒤: 어젯밤에 시작한 예배(송구영신 등)
   }
   function serviceOf(d) { const s = serviceAt(d); return s ? s.name : '기타'; }
+  /* 첫 화면 배너: 고른 행사까지 남은 시간을 보여 줌. pick 이 비어 있으면 「다음 예배」(기본).
+     pick = 특별 예배의 id 또는 직접 넣은 행사(events)의 id. 끝나면 저절로 「다음 예배」로 돌아감 */
+  const DAY = /^\d{4}-\d{2}-\d{2}$/, EV_ID = /^[a-z0-9]{2,30}$/;
+  function okBanner(b) {
+    b = b && typeof b === 'object' ? b : {};
+    const txt = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+    return { pick: EV_ID.test(b.pick || '') ? b.pick : '', events: (Array.isArray(b.events) ? b.events : []).slice(0, 20)
+      .filter(e => e && EV_ID.test(e.id || '') && txt(e.name, 20) && DAY.test(e.date || ''))
+      .map(e => ({ id: e.id, name: txt(e.name, 20), date: e.date, dateTo: DAY.test(e.dateTo || '') && e.dateTo > e.date ? e.dateTo : '', start: HM.test(e.start || '') ? e.start : '', place: txt(e.place, 12) })) };
+  }
+  let BANNER = okBanner(store.get('jjc_banner', null) || CFG.BANNER);
+  let setLive = false;                                // 서버(Code.gs)가 앱 설정 저장을 아는 새 판인지
+  function setSettings(o) { setLive = true; BANNER = okBanner(o.banner || CFG.BANNER); store.set('jjc_banner', BANNER); }
+  const dayMs = d => Date.parse(d + 'T00:00:00+09:00');
+  function bannerNow() {
+    const id = BANNER.pick, now = Date.now(); if (!id) return null;
+    const s = services().find(x => x.id === id && x.date);
+    if (s) {
+      const last = dayMs(s.dateTo || s.date);
+      for (let d = dayMs(s.date), i = 0; d <= last && i < 400; d += 864e5, i++) {
+        if (s.dow && s.dow.length && !s.dow.includes(kst(new Date(d)).dow)) continue;
+        if (now >= d + endMin(s) * 6e4) continue;                                    // 이미 끝난 날
+        const start = d + (hm(s.start) + (hm(s.start) < hm(s.from) ? 1440 : 0)) * 6e4;
+        return { id, kind: '특별 예배', name: s.name, place: s.place, start, timed: true, open: now >= d + hm(s.from) * 6e4, begun: now >= start };
+      }
+      return null;
+    }
+    const e = BANNER.events.find(x => x.id === id);
+    if (!e || now >= dayMs(e.dateTo || e.date) + 864e5) return null;
+    const start = dayMs(e.date) + (e.start ? hm(e.start) * 6e4 : 0);
+    return { id, kind: '교회 행사', name: e.name, place: e.place, start, timed: !!e.start, open: false, begun: now >= start, to: e.dateTo };
+  }
   function clock(t) {
     const m = hm(t) % 1440, h = Math.floor(m / 60), w = h < 1 || h >= 22 ? '밤' : h < 6 ? '새벽' : h < 12 ? '오전' : h < 18 ? '오후' : '저녁';
     return w + ' ' + (h % 12 || 12) + ':' + String(m % 60).padStart(2, '0');
@@ -262,7 +294,9 @@
       const d = await sheetGet({ action: 'apps', pin: pinNow() });
       if (!d || !d.ok || !Array.isArray(d.items)) return;
       sheetAt = Date.now();
-      if (Array.isArray(d.services) && d.sv >= 3) { setServices(d.services); renderSvcAdmin(); tickHome(); }
+      if (Array.isArray(d.services) && d.sv >= 3) { setServices(d.services); renderSvcAdmin(); }
+      if (d.settings && typeof d.settings === 'object') setSettings(d.settings);
+      renderBanAdmin(); tickHome();
       const same = JSON.stringify(d.items) === JSON.stringify(SHEET_ROWS);
       SHEET_ROWS = d.items;
       store.set('jjc_apps_cache', d.items.filter(x => !x.target || x.target === 'all'));
@@ -327,14 +361,38 @@
     if (!items.length) return '';
     return '<section class="sec sec-' + esc(sec.id) + (half ? ' half' : '') + '"><div class="sh"><div>' + (SEC_EN[sec.id] ? '<span class="eng" aria-hidden="true">' + SEC_EN[sec.id] + '</span>' : '') + '<h2>' + esc(sec.title) + '</h2></div><span class="cnt"><b>' + items.length + '</b>개</span></div><div class="tiles">' + items.map(a => cardHtml(a, 'tile')).join('') + '</div></section>';
   }
+  let cdAt = 0;                                       // 카운트다운이 끝나는 때 (0이면 없음)
   function renderNext() {
-    const n = nextService(), box = document.querySelector('.next');
-    box.hidden = !n; if (!n) return;
-    box.classList.toggle('now', n.now);
-    $('nxLabel').textContent = n.now ? '지금 출석할 수 있어요' : '다음 예배';
-    $('nxName').textContent = n.s.name;
-    $('nxWhen').textContent = (n.now ? clock(n.s.start) + ' 시작' : n.day + ' ' + clock(n.s.start)) + (n.s.place ? ' · ' + n.s.place : '');
+    const n = nextService(), b = bannerNow(), box = document.querySelector('.next');
+    box.hidden = !n && !b; if (box.hidden) { cdAt = 0; return; }
+    const at = x => (x.now ? clock(x.s.start) + ' 시작' : x.day + ' ' + clock(x.s.start)) + (x.s.place ? ' · ' + x.s.place : '');
+    const put = (id, t) => { if ($(id).textContent !== t) { $(id).textContent = t; fitText('#' + id); } };
+    box.classList.toggle('event', !!b);
+    box.classList.toggle('now', b ? b.open : n.now);
+    cdAt = 0;
+    let more = '';
+    if (b) {
+      const k = kst(new Date(b.start)), t = kst(), off = Math.round((dayMs(k.date) - dayMs(t.date)) / 864e5);
+      const day = off === 0 ? '오늘' : off === 1 ? '내일' : koDate(k.date) + ' ' + DOWS[k.dow];
+      put('nxLabel', b.open ? '지금 출석할 수 있어요' : b.begun ? (b.to ? '지금 함께하고 있어요' : '오늘이에요') : b.kind);
+      put('nxName', b.name);
+      put('nxWhen', (b.begun && b.to ? koDate(b.to) + '까지' : day + (b.timed ? ' ' + clock(String(Math.floor(k.min / 60)).padStart(2, '0') + ':' + String(k.min % 60).padStart(2, '0')) : '')) + (b.place ? ' · ' + b.place : ''));
+      if (!b.begun) cdAt = b.start;
+      $('cd').classList.toggle('days', !b.timed);
+      if (n && n.s.id !== b.id) more = (n.now ? '지금 출석할 수 있어요' : '다음 예배') + ' · ' + n.s.name + ' · ' + at(n).split(' · ')[0];
+    } else { put('nxLabel', n.now ? '지금 출석할 수 있어요' : '다음 예배'); put('nxName', n.s.name); put('nxWhen', at(n)); }
+    $('nxMore').hidden = !more; put('nxMore', more);
+    $('cd').hidden = !cdAt; if (cdAt) tickCd();
   }
+  function tickCd() {
+    const left = Math.ceil((cdAt - Date.now()) / 1000);
+    if (left <= 0) return renderNext();
+    const two = v => String(v).padStart(2, '0'), set = (id, v) => { v = String(v); if ($(id).textContent !== v) $(id).textContent = v; };
+    const days = $('cd').classList.contains('days');
+    set('cdD', days ? Math.ceil(left / 86400) : Math.floor(left / 86400)); set('cdDu', days ? '일 남았어요' : '일');
+    set('cdH', two(Math.floor(left / 3600) % 24)); set('cdM', two(Math.floor(left / 60) % 60)); set('cdS', two(left % 60));
+  }
+  setInterval(() => { if (cdAt && document.visibilityState === 'visible' && !$('main').hidden && !$('tab-home').hidden) tickCd(); }, 1000);
   function renderAtt() {
     const done = last && last.date === kst().date, b = $('attBadge');
     b.classList.toggle('on', !!done);
@@ -354,19 +412,36 @@
     fitText();
   }
   // 앱 제목·설명·인사말이 두 줄로 밀리지 않게: 칸보다 길면 글자를 조금 줄임 (그래도 넘치면 …)
-  function fitText() {
-    const l = [...document.querySelectorAll('.tile .nm,.tile .ds,.row .nm,.row .ds,#helloMsg')];
+  const FIT = '.tile .nm,.tile .ds,.row .nm,.row .ds,#helloMsg,#nxName,#nxWhen,#nxMore';
+  function fitText(sel) {
+    const l = [...document.querySelectorAll(typeof sel === 'string' ? sel : FIT)];
     l.forEach(e => { e.style.fontSize = ''; e.classList.remove('two'); });
-    l.map(e => { const box = e.id ? e.parentNode : e; return [e, box.clientWidth, e.scrollWidth, parseFloat(getComputedStyle(e).fontSize)]; }).forEach(([e, w, need, fs]) => {
+    l.map(e => { const box = e.id === 'helloMsg' ? e.parentNode : e; return [e, box.clientWidth, e.scrollWidth, parseFloat(getComputedStyle(e).fontSize)]; }).forEach(([e, w, need, fs]) => {
       if (!w || need <= w) return;
-      if (e.id && need > w * 1.16) return e.classList.add('two');                    // 인사말이 아주 길거나 글자를 크게 해 둔 경우만 두 줄
-      const k = Math.floor(w / need * 98) / 100;
-      e.style.fontSize = Math.max(.78, k) * fs + 'px';
-      if (k < .78 && getSize() !== 'm') { e.style.fontSize = ''; e.classList.add('two'); }                 // 글자를 크게 해 둔 폰은 자르지 말고 두 줄로
+      if (e.id === 'helloMsg' && need > w * 1.16) return e.classList.add('two');      // 인사말이 아주 길거나 글자를 크게 해 둔 경우만 두 줄
+      const k = Math.floor(w / need * 98) / 100, min = e.id !== 'nxName' ? .78 : innerWidth >= 960 ? .36 : .5;
+      e.style.fontSize = Math.max(min, k) * fs + 'px';
+      if (k < min && (getSize() !== 'm' || e.id)) { e.style.fontSize = ''; e.classList.add('two'); }       // 글자를 크게 해 둔 폰은 자르지 말고 두 줄로
     });
+    clearDisc();
+  }
+  // 이름이 길어 교회 로고에 닿을 때만 글 묶음을 그만큼 아래로 내림 (로고는 그대로)
+  function clearDisc() {
+    const box = document.querySelector('.next'), disc = document.querySelector('.hero .disc'); if (!box || !disc) return;
+    box.style.marginTop = '';
+    const d = disc.getBoundingClientRect(), R = d.width / 2, cx = d.left + R, cy = d.top + R; if (!R || !box.offsetWidth) return;
+    let push = 0;
+    ['nxName', 'nxWhen'].forEach(id => {
+      const r = document.createRange(); r.selectNodeContents($(id));
+      [...r.getClientRects()].forEach(q => {
+        const dx = Math.max(0, cx - q.right), low = dx < R ? cy + Math.sqrt(R * R - dx * dx) : -1e9;             // 글 오른쪽 끝에서 로고가 내려온 높이
+        if (q.width > 2 && q.bottom > cy - R) push = Math.max(push, low + 4 - (q.top + q.height * .14));
+      });
+    });
+    if (push > 0) box.style.marginTop = parseFloat(getComputedStyle(box).marginTop) + Math.ceil(push) + 'px';
   }
   let fitT = 0;
-  addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitText, 120); });
+  addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => fitText(), 120); });
   if (document.fonts && document.fonts.addEventListener) { document.fonts.addEventListener('loadingdone', fitText); document.fonts.ready.then(fitText); }   // 글꼴이 늦게 오면 다시 맞춤
   // 화면을 켜 둔 채 시간이 지나도 '다음 예배'와 출석 표시가 맞도록
   const tickHome = () => { if (profile && !$('main').hidden) { renderNext(); renderAtt(); } };
@@ -391,9 +466,9 @@
     $('staffBody').innerHTML = '<div class="role-bar"><span>' + (r === 'pastor' ? '목회자로 열림' : '사역자·목자로 열림') + '</span><button type="button" id="btnLock">' + svg('lock') + '잠그기</button></div>' +
       (r === 'pastor' && pastorList ? zone(st.pastorTitle || '목회자 전용', '목회자 PIN에서만 보여요', rows(pastorList)) : '') +
       zone('사역자·목자', '', (rows(staffList) || '<p class="muted">아직 열린 앱이 없어요.</p>') + '<div id="summaryBox"></div>') +
-      (r === 'pastor' ? '<section class="zone adm"><div id="svcAdmin"></div></section><section class="zone adm"><div id="appAdmin"></div>' + (CFG.CARD_VERIFY ? '<div id="cardAdmin"></div>' : '') + '</section>' : '');
+      (r === 'pastor' ? '<section class="zone adm"><div id="banAdmin"></div></section><section class="zone adm"><div id="svcAdmin"></div></section><section class="zone adm"><div id="appAdmin"></div>' + (CFG.CARD_VERIFY ? '<div id="cardAdmin"></div>' : '') + '</section>' : '');
     fitText();
-    if (r === 'pastor') { renderSvcAdmin(); loadAppAdmin(); }
+    if (r === 'pastor') { renderBanAdmin(); renderSvcAdmin(); loadAppAdmin(); }
     if (r === 'pastor' && CFG.CARD_VERIFY) loadCardAdmin();
   }
   async function showSummary() {
@@ -614,7 +689,7 @@
     const d = await gasPost(Object.assign({ pin: pinNow() }, payload));
     if (!d.ok) throw new Error(d.error || '실패');
     if (Array.isArray(d.services)) setServices(d.services);
-    renderSvcAdmin(); tickHome();
+    renderBanAdmin(); renderSvcAdmin(); tickHome();
   }
   const svcWhy = e => isNetErr(e) ? '서버가 느려요. 잠시 뒤 다시 눌러 주세요.' : e.message;
   let svForm = null, svAuto = true;                   // svAuto: 출석 받는 시간을 시작 시각에 맞춰 저절로 채움
@@ -683,6 +758,65 @@
     btn.disabled = true;
     try { await svcPost({ action: 'service_save', service: Object.assign({}, s, { rest: on, restFrom: '', restTo: '' }) }); toast(on ? s.name + ' 방학이에요. 날짜는 「고치기」에서 정할 수 있어요' : s.name + ' 다시 시작해요'); }
     catch (e) { toast('바꾸지 못했어요. ' + svcWhy(e)); btn.disabled = false; }
+  }
+
+  /* ---------- 목회자 전용: 첫 화면 배너 (다음 예배 · 특별 예배 · 행사 고르기) ---------- */
+  const evWhen = e => koDate(e.date) + (e.dateTo ? ' ~ ' + koDate(e.dateTo) : ' ' + DOWS[new Date(e.date + 'T00:00:00Z').getUTCDay()]) + (e.start ? ' ' + clock(e.start) : '') + (e.place ? ' · ' + e.place : '');
+  const evLeft = l => { const t = kst().date; return l.filter(e => (e.dateTo || e.date) >= t); };                   // 지난 행사는 뺌
+  function renderBanAdmin() {
+    const box = $('banAdmin'); if (!box) return;
+    const cur = bannerNow(), on = cur ? cur.id : '';
+    const li = (id, name, sub, ev) => '<div class="pk"><button type="button" class="pick' + (on === id ? ' on' : '') + '" data-ban-op="pick" data-id="' + esc(id) + '" aria-pressed="' + (on === id) + '"' + (setLive ? '' : ' disabled') + '><span class="rb"></span><span class="tx"><b>' + esc(name) + '</b><span class="muted">' + esc(sub) + '</span></span></button>' +
+      (ev && setLive ? '<button type="button" class="btn" data-ban-op="edit" data-id="' + esc(id) + '">고치기</button>' : '') + '</div>';
+    const list = evLeft(services().filter(s => s.date)).map(s => [s.date + s.start, li(s.id, s.name, svcWhen(s) + (s.place ? ' · ' + s.place : ''))])
+      .concat(evLeft(BANNER.events).map(e => [e.date + (e.start || '00:00'), li(e.id, e.name, evWhen(e), true)])).sort((a, b) => a[0].localeCompare(b[0]));
+    box.innerHTML = '<div class="card"><h2>첫 화면 배너</h2><p class="muted small">' +
+      (setLive ? '첫 화면 큰 자리에 보일 것을 골라 주세요. 행사를 고르면 남은 시간이 카운트다운되고, 끝나면 「다음 예배」로 돌아와요.' : '출석 시트의 Apps Script를 새 판으로 배포하면 여기서 행사를 골라 올릴 수 있어요. (GUIDE.md 1번)') + '</p>' +
+      li('', '다음 예배', '가장 가까운 예배를 저절로 안내해요 (기본)') + list.map(x => x[1]).join('') +
+      (setLive ? '<button type="button" class="btn svc-add" data-ban-op="new">＋ 행사 직접 넣기</button>' : '') + '</div>';
+  }
+  async function banSave(pick, events) {
+    const d = await gasPost({ pin: pinNow(), action: 'setting_save', key: 'banner', value: { pick, events: evLeft(events) } });
+    if (!d.ok) throw new Error(d.error || '실패');
+    setSettings(d.settings || {}); renderBanAdmin(); tickHome();
+  }
+  let evId = '';
+  function evErr(m) { const e = $('evErr'); e.hidden = !m; e.textContent = m || ''; }
+  function openEv(e) {
+    evId = e ? e.id : '';
+    $('evHead').textContent = e ? '행사 고치기' : '행사 넣기'; $('evSave').textContent = e ? '저장' : '저장하고 첫 화면에 올리기';
+    ['Name', 'Date', 'DateTo', 'Start', 'Place'].forEach(k => { $('ev' + k).value = e ? e[k.charAt(0).toLowerCase() + k.slice(1)] || '' : ''; });
+    $('evDate').min = e ? '' : kst().date; $('evDateTo').min = $('evDate').value;
+    $('evDel').hidden = !e; $('evSave').disabled = $('evDel').disabled = false; evErr(''); $('evModal').hidden = false;
+    if (!e) $('evName').focus();
+  }
+  async function saveEv() {
+    const v = id => $(id).value.trim(), e = { id: evId || 'ev' + Date.now().toString(36), name: v('evName'), date: v('evDate'), dateTo: v('evDateTo'), start: v('evStart'), place: v('evPlace') };
+    if (!e.name) return evErr('행사 이름을 적어 주세요');
+    if (!e.date) return evErr('날짜를 골라 주세요');
+    if (e.dateTo && e.dateTo < e.date) return evErr('마지막 날이 첫날보다 빨라요');
+    if ((e.dateTo || e.date) < kst().date) return evErr('이미 지난 날짜예요');
+    if (!evId && evLeft(BANNER.events).length >= 20) return evErr('행사는 20개까지 넣을 수 있어요. 안 쓰는 행사를 지워 주세요');
+    evErr(''); $('evSave').disabled = true;
+    try {
+      await banSave(evId ? BANNER.pick : e.id, BANNER.events.filter(x => x.id !== e.id).concat([e]));
+      $('evModal').hidden = true; toast(evId ? '저장했어요' : '첫 화면에 올렸어요');
+    } catch (x) { evErr('저장하지 못했어요. ' + svcWhy(x)); $('evSave').disabled = false; }
+  }
+  async function delEv() {
+    const e = BANNER.events.find(x => x.id === evId); if (!e || !confirm('"' + e.name + '"을(를) 지울까요?')) return;
+    $('evDel').disabled = true;
+    try { await banSave(BANNER.pick === evId ? '' : BANNER.pick, BANNER.events.filter(x => x.id !== evId)); $('evModal').hidden = true; toast('지웠어요'); }
+    catch (x) { evErr('지우지 못했어요. ' + svcWhy(x)); $('evDel').disabled = false; }
+  }
+  async function banOp(btn) {
+    const op = btn.dataset.banOp, id = btn.dataset.id || '';
+    if (op === 'new') return openEv(null);
+    if (op === 'edit') return openEv(BANNER.events.find(e => e.id === id));
+    if (btn.classList.contains('on')) return;
+    const all = document.querySelectorAll('#banAdmin button'); all.forEach(x => { x.disabled = true; });
+    try { await banSave(id, BANNER.events); toast(id ? '첫 화면에 올렸어요' : '「다음 예배」로 돌아왔어요'); }
+    catch (e) { toast('바꾸지 못했어요. ' + svcWhy(e)); renderBanAdmin(); }
   }
 
   /* ---------- 목회자 전용: 앱 관리 (추가 · 고치기 · 숨기기 · 삭제) ---------- */
@@ -1305,6 +1439,10 @@
     });
     $('svcForm').addEventListener('submit', e => { e.preventDefault(); saveSvc(); });
     $('svcForm').addEventListener('input', () => { svErr(''); svDays(); });
+    $('evForm').addEventListener('submit', e => { e.preventDefault(); saveEv(); });
+    $('evForm').addEventListener('input', () => { evErr(''); $('evDateTo').min = $('evDate').value; });
+    $('evClose').addEventListener('click', () => { $('evModal').hidden = true; });
+    $('evDel').addEventListener('click', delEv);
     $('svClose').addEventListener('click', () => { $('svcModal').hidden = true; });
     $('svStart').addEventListener('input', svFill);
     ['svFrom', 'svTo'].forEach(id => $(id).addEventListener('input', () => { svAuto = false; }));
@@ -1394,6 +1532,7 @@
       if (e.target.closest('[data-special="phonebook"]')) { openPhonebook(); return; }
       if (e.target.closest('[data-special="mokcheck"]')) { openMokcheck(); return; }
       if (e.target.closest('[data-special="mokstat"]')) { openMokstat(); return; }
+      const bop = e.target.closest('[data-ban-op]'); if (bop) { banOp(bop); return; }
       const sop = e.target.closest('[data-svc-op]'); if (sop) { svcOp(sop); return; }
       const aop = e.target.closest('[data-app-op]'); if (aop) { appOp(aop); return; }
       const cop = e.target.closest('[data-card-op]'); if (cop) { cardAdminOp(cop); return; }

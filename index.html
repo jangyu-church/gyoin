@@ -24,7 +24,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <!-- 화면을 고쳐 올릴 때는 아래 세 곳의 ?v= 숫자만 같이 올리면 됩니다 (sw.js 등은 이 숫자를 따라갑니다) -->
-<link rel="stylesheet" href="app.css?v=9">
+<link rel="stylesheet" href="app.css?v=10">
 </head>
 <body>
 
@@ -132,6 +132,8 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
           <span class="next-l" id="nxLabel">다음 예배</span>
           <strong class="next-t" id="nxName"></strong>
           <span class="next-p" id="nxWhen"></span>
+          <span class="cd" id="cd" role="timer" aria-label="남은 시간" hidden><span><b id="cdD"></b><i id="cdDu">일</i></span><span><b id="cdH"></b><i>시간</i></span><span><b id="cdM"></b><i>분</i></span><span><b id="cdS"></b><i>초</i></span></span>
+          <span class="next-m" id="nxMore" hidden></span>
         </div>
         <div class="hero-act">
           <button id="btnScan" class="btn-qr" type="button"><svg class="i"><use href="#i-qr"/></svg>QR 출석 체크</button>
@@ -443,9 +445,30 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
   </div>
 </div>
 
+<div id="evModal" class="modal" data-keep hidden>
+  <div class="sheet" role="dialog" aria-labelledby="evHead">
+    <div class="sheet-head"><strong id="evHead">행사 넣기</strong><button id="evClose" class="x" type="button" aria-label="닫기">✕</button></div>
+    <form id="evForm" autocomplete="off" novalidate>
+      <label>행사 이름<input id="evName" maxlength="20" placeholder="예: 총동원 전도주일"></label>
+      <div class="af-row dates">
+        <label>날짜<input id="evDate" type="date"></label>
+        <label>마지막 날 (하루면 비움)<input id="evDateTo" type="date"></label>
+      </div>
+      <div class="af-row">
+        <label>시작 시각<input id="evStart" type="time"></label>
+        <label>장소<input id="evPlace" maxlength="12" list="svPlaces"></label>
+      </div>
+      <p class="muted small sv-note">시작 시각을 비우면 남은 날짜만 보여요. 행사가 끝나면 저절로 「다음 예배」로 돌아옵니다.</p>
+      <p id="evErr" class="err" role="alert" hidden></p>
+      <button id="evSave" class="btn primary big" type="submit">저장</button>
+      <button id="evDel" class="btn danger big" type="button" hidden>이 행사 지우기</button>
+    </form>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="config.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="config.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

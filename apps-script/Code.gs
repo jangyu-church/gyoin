@@ -191,6 +191,7 @@ function doPost(e) {
     if (body.action === 'app_save') return appSave_(body);
     if (body.action === 'app_delete') return appDelete_(body);
     if (body.action === 'service_save') return serviceSave_(body);
+    if (body.action === 'setting_save') return settingSave_(body);
     if (body.action === 'service_delete') return serviceDelete_(body);
     if (body.action !== 'checkin') return json_({ ok: false, error: '알 수 없는 요청' });
 
@@ -253,7 +254,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.action === 'card_status') return cardStatus_(p);
   if (p.action === 'card_list') return cardList_(p);
-  if (p.action === 'apps') return json_({ ok: true, items: appsList_(pinRole_(p.pin, p)), services: services_(), sv: 3 });
+  if (p.action === 'apps') return json_({ ok: true, items: appsList_(pinRole_(p.pin, p)), services: services_(), settings: settings_(), sv: 4 });
   if (p.action === 'apps_all') return appsAll_(p);
   if (p.action !== 'summary') return json_({ ok: true, app: '장유중앙교회 교인앱 출석', time: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm') });
 
@@ -642,4 +643,43 @@ function serviceDelete_(b) {
   if (rows.length < 2) return json_({ ok: false, error: '예배가 하나는 있어야 해요' });
   for (var i = rows.length - 1; i >= 0; i--) if (plain_(rows[i][0]) === id) sh.deleteRow(i + 2);
   return json_({ ok: true, services: servicesChanged_() });
+}
+
+// ===== 앱 설정 (첫 화면 배너 등) =====
+// 시트 「앱설정」 탭에 한 줄이 설정 하나입니다(항목 이름, 값, 수정일). 값은 교인앱이 읽고 쓰는 글이라 시트에서 직접 고치지 않는 편이 좋습니다.
+// 이 값은 누구나 앱에서 볼 수 있으니 비밀번호나 개인정보를 넣지 마세요.
+var SETTING_SHEET = '앱설정';
+function settings_() {
+  var hit = null, out = {};
+  try { hit = CacheService.getScriptCache().get('settings1'); } catch (e) {}
+  if (hit) return JSON.parse(hit);
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTING_SHEET), n = sh ? sh.getLastRow() - 1 : 0;
+  (n > 0 ? sh.getRange(2, 1, n, 2).getDisplayValues() : []).forEach(function (r) {
+    if (!/^[a-z][a-z0-9_]{1,19}$/.test(r[0])) return;
+    try { out[r[0]] = JSON.parse(r[1]); } catch (e) {}                                             // 잘못 적힌 줄은 건너뜀
+  });
+  try { CacheService.getScriptCache().put('settings1', JSON.stringify(out), 60); } catch (e) {}
+  return out;
+}
+function settingSave_(b) {
+  if (pinLock_(devOf_(b))) return json_({ ok: false, error: '잠시 뒤 다시 시도해 주세요' });
+  if (pinRole_(b.pin, b) !== 'pastor') return json_({ ok: false, error: '목회자 PIN이 필요합니다' });
+  var key = String(b.key || ''), v = b.value;
+  if (!/^[a-z][a-z0-9_]{1,19}$/.test(key)) return json_({ ok: false, error: '설정 이름이 올바르지 않아요' });
+  if (!v || typeof v !== 'object') return json_({ ok: false, error: '설정 값이 올바르지 않아요' });
+  var text = JSON.stringify(v);
+  if (text.length > 8000) return json_({ ok: false, error: '내용이 너무 길어요' });
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(SETTING_SHEET), at = 0;
+  if (!sh) {
+    sh = ss.insertSheet(SETTING_SHEET);
+    sh.getRange('A:C').setNumberFormat('@');
+    sh.getRange(1, 1, 1, 3).setValues([['항목', '값', '수정일']]).setFontWeight('bold').setBackground('#FFF1CC');
+    sh.setFrozenRows(1);
+  }
+  var n = sh.getLastRow() - 1, keys = n > 0 ? sh.getRange(2, 1, n, 1).getDisplayValues() : [];
+  for (var i = 0; i < keys.length; i++) if (keys[i][0] === key) at = i + 2;
+  if (!at && keys.length >= 50) return json_({ ok: false, error: '설정이 너무 많아요' });
+  sh.getRange(at || sh.getLastRow() + 1, 1, 1, 3).setNumberFormat('@').setValues([[key, text, today_()]]);
+  try { CacheService.getScriptCache().remove('settings1'); } catch (e) {}
+  return json_({ ok: true, settings: settings_() });
 }

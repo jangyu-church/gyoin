@@ -36,6 +36,9 @@ window.JJC_CONFIG = {
     main_hall: "은혜홀",
     faith_hall: "믿음홀"
   },
+  // 첫 화면 배너의 예비 값. 진짜 값은 앱의 사역자·목자 탭(목회자 PIN) → "첫 화면 배너"에서 고르고 출석 시트의 「앱설정」 탭에 저장됩니다.
+  // null 이면 「다음 예배」. 예: { pick: "ev1", events: [{ id: "ev1", name: "행사 이름", date: "2027-01-31", start: "10:40", place: "은혜홀" }] }
+  BANNER: null,
   SERVICES: [      // dow: 0=주일 1=월 … 6=토, start=시작, from~to=출석 받는 시간, rest: true=방학 중, quiet: true=첫 화면 「다음 예배」에 안내 안 함(출석은 받음), nth: [1]=매월 첫째(9=마지막)
     { id: "sun1", name: "주일 1부",      dow: [0],                start: "08:50", from: "08:00", to: "10:15", place: "은혜홀" },
     { id: "sun2", name: "주일 2부",      dow: [0],                start: "10:40", from: "10:15", to: "13:00", place: "은혜홀" },
