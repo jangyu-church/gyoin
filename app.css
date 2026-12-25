@@ -13,8 +13,8 @@
 :root[data-color=sky]{--hero:#0A5C97;--hero-dim:#CBE6F8;--brand:#0A5C97;--brand-deep:#0A5C97;--tint:#E3F1FB;--field:#F1F6FA;--press:#E2EDF5;--soft:#E8F0F6;--ink:#0D2233;--muted:#53677A;--line:#D9E4EC}
 :root[data-color=forest]{--hero:#17563D;--hero-dim:#C6E6D6;--sun:#58B987;--wedge:#0D3A28;--brand:#17563D;--brand-deep:#17563D;--tint:#E2F2E9;--field:#F1F7F3;--press:#E1EDE6;--soft:#E7F0EA;--ink:#0F2419;--muted:#53685C;--line:#D8E5DD;--notice-bg:#E2F2E9;--notice-ink:#17563D}
 :root[data-color=sunset]{--hero:#A23B27;--hero-dim:#FBDACF;--sun:#FFB26B;--wedge:#7A2415;--brand:#A23B27;--brand-deep:#A23B27;--tint:#FBE9E3;--field:#FBF4F1;--press:#F4E5DF;--soft:#F5EAE5;--ink:#2E130C;--muted:#745A51;--line:#EDDDD6;--notice-bg:#FDEBDD;--notice-ink:#7A2F12}
-/* 등불: 예전 교인앱의 기본 테마 (색은 예전 app.css 그대로) */
-:root[data-color=lamp]{--hero:#3A8FD9;--hero-dim:#F1F7FF;--hero-fill:rgba(255,255,255,.18);--hero-line:rgba(255,255,255,.4);--sun:#FFD166;--sun-edge:#E8B23F;--banner:linear-gradient(135deg,#3B8DE0 0%,#5B7FEA 100%);--glow1:#DDEBFF;--glow2:#FFF4D6;--bar-bg:#FFFFFF;--brand:#2B78C2;--brand-ink:#FFFFFF;--brand-deep:#2B78C2;--tint:#EAF4FF;--bg:#F6F8FC;--card:#FFFFFF;--field:#FFFFFF;--press:#EAF1FA;--soft:#EEF1F6;--ink:#1B1F2A;--muted:#5F6878;--line:#E3E8F0;--notice-bg:#FFF4D6;--notice-ink:#7A5200;--shadow:0 6px 20px rgba(30,50,90,.08);--bar-shadow:0 8px 28px rgba(30,50,90,.16);--theme-bar:#F6F8FC}
+/* 등불: 예전 교인앱의 기본 색 */
+:root[data-color=lamp]{--hero:#3B8DE0;--hero-dim:#F1F7FF;--hero-fill:rgba(255,255,255,.18);--hero-line:rgba(255,255,255,.4);--sun:#FFD166;--banner:linear-gradient(135deg,#3B8DE0 0%,#5B7FEA 100%);--brand:#2B78C2;--brand-ink:#FFFFFF;--brand-deep:#2B78C2;--tint:#E3EFFC;--bg:#FFFFFF;--card:#FFFFFF;--field:#F1F7FF;--press:#E3EEFB;--soft:#EEF1F6;--ink:#1B1F2A;--muted:#5F6878;--line:#E3E8F0;--notice-bg:#FFF4D6;--notice-ink:#7A5200}
 
 :root[data-theme=dark]{
   color-scheme:dark;
@@ -27,7 +27,7 @@
 :root[data-theme=dark][data-color=sky]{--hero:#0A3B60;--hero-dim:#B4D6EC;--bg:#0F1418;--field:#19222A;--press:#23303A;--ink:#EDF4F9;--muted:#9DB0BF;--line:#26343F;--brand:#9FD6F8;--brand-ink:#06304D;--brand-deep:#9FD6F8;--tint:#16344A;--card:#141C22;--soft:#1F2A33}
 :root[data-theme=dark][data-color=forest]{--hero:#0F3B29;--hero-dim:#B2D8C5;--sun:#46A074;--wedge:#082719;--bg:#0F1512;--field:#18221C;--press:#223028;--ink:#EDF6F1;--muted:#9FB4A9;--line:#26362D;--brand:#9ADFBC;--brand-ink:#08301E;--brand-deep:#9ADFBC;--tint:#173B2A;--card:#141C18;--soft:#1E2A23;--notice-bg:#173B2A;--notice-ink:#C6EDD9}
 :root[data-theme=dark][data-color=sunset]{--hero:#6B2517;--hero-dim:#F0C5B7;--sun:#E08F49;--wedge:#4D160B;--bg:#17110F;--field:#251B18;--press:#332520;--ink:#FAF0EC;--muted:#BDA79F;--line:#3B2B26;--brand:#FFC1AC;--brand-ink:#4E1609;--brand-deep:#FFC1AC;--tint:#43241B;--card:#1F1714;--soft:#2D211D;--notice-bg:#472A18;--notice-ink:#FFDCC2}
-:root[data-theme=dark][data-color=lamp]{--sun:#FFD166;--hero-glow:rgba(0,0,0,.35);--hero:#2C6DB3;--hero-dim:#DCE9FA;--banner:linear-gradient(135deg,#2C6DB3 0%,#4660C4 100%);--glow1:#172A45;--glow2:#2A2413;--bar-bg:#1E222B;--brand:#4DABF7;--brand-ink:#0B1D2E;--brand-deep:#8CC8FB;--tint:#1F3247;--bg:#14161C;--card:#1E222B;--field:#1E222B;--press:#2A303B;--soft:#2A303B;--ink:#EEF1F6;--muted:#9AA4B5;--line:#2E3440;--notice-bg:#3A3016;--notice-ink:#FFD98A;--shadow:0 6px 20px rgba(0,0,0,.35);--bar-shadow:0 8px 28px rgba(0,0,0,.5);--theme-bar:#14161C}
+:root[data-theme=dark][data-color=lamp]{--hero:#2C6DB3;--hero-dim:#DCE9FA;--sun:#FFD166;--banner:linear-gradient(135deg,#2C6DB3 0%,#4660C4 100%);--brand:#4DABF7;--brand-ink:#0B1D2E;--brand-deep:#8CC8FB;--tint:#1F3247;--bg:#14161C;--card:#1E222B;--field:#1E222B;--press:#2A303B;--soft:#2A303B;--ink:#EEF1F6;--muted:#9AA4B5;--line:#2E3440;--notice-bg:#3A3016;--notice-ink:#FFD98A}
 
 @media (prefers-color-scheme:dark){
 :root:not([data-theme=light]){
@@ -41,7 +41,7 @@
 :root:not([data-theme=light])[data-color=sky]{--hero:#0A3B60;--hero-dim:#B4D6EC;--bg:#0F1418;--field:#19222A;--press:#23303A;--ink:#EDF4F9;--muted:#9DB0BF;--line:#26343F;--brand:#9FD6F8;--brand-ink:#06304D;--brand-deep:#9FD6F8;--tint:#16344A;--card:#141C22;--soft:#1F2A33}
 :root:not([data-theme=light])[data-color=forest]{--hero:#0F3B29;--hero-dim:#B2D8C5;--sun:#46A074;--wedge:#082719;--bg:#0F1512;--field:#18221C;--press:#223028;--ink:#EDF6F1;--muted:#9FB4A9;--line:#26362D;--brand:#9ADFBC;--brand-ink:#08301E;--brand-deep:#9ADFBC;--tint:#173B2A;--card:#141C18;--soft:#1E2A23;--notice-bg:#173B2A;--notice-ink:#C6EDD9}
 :root:not([data-theme=light])[data-color=sunset]{--hero:#6B2517;--hero-dim:#F0C5B7;--sun:#E08F49;--wedge:#4D160B;--bg:#17110F;--field:#251B18;--press:#332520;--ink:#FAF0EC;--muted:#BDA79F;--line:#3B2B26;--brand:#FFC1AC;--brand-ink:#4E1609;--brand-deep:#FFC1AC;--tint:#43241B;--card:#1F1714;--soft:#2D211D;--notice-bg:#472A18;--notice-ink:#FFDCC2}
-:root:not([data-theme=light])[data-color=lamp]{--sun:#FFD166;--hero-glow:rgba(0,0,0,.35);--hero:#2C6DB3;--hero-dim:#DCE9FA;--banner:linear-gradient(135deg,#2C6DB3 0%,#4660C4 100%);--glow1:#172A45;--glow2:#2A2413;--bar-bg:#1E222B;--brand:#4DABF7;--brand-ink:#0B1D2E;--brand-deep:#8CC8FB;--tint:#1F3247;--bg:#14161C;--card:#1E222B;--field:#1E222B;--press:#2A303B;--soft:#2A303B;--ink:#EEF1F6;--muted:#9AA4B5;--line:#2E3440;--notice-bg:#3A3016;--notice-ink:#FFD98A;--shadow:0 6px 20px rgba(0,0,0,.35);--bar-shadow:0 8px 28px rgba(0,0,0,.5);--theme-bar:#14161C}
+:root:not([data-theme=light])[data-color=lamp]{--hero:#2C6DB3;--hero-dim:#DCE9FA;--sun:#FFD166;--banner:linear-gradient(135deg,#2C6DB3 0%,#4660C4 100%);--brand:#4DABF7;--brand-ink:#0B1D2E;--brand-deep:#8CC8FB;--tint:#1F3247;--bg:#14161C;--card:#1E222B;--field:#1E222B;--press:#2A303B;--soft:#2A303B;--ink:#EEF1F6;--muted:#9AA4B5;--line:#2E3440;--notice-bg:#3A3016;--notice-ink:#FFD98A}
 }
 :root[data-size=l]{font-size:112.5%}
 :root[data-size=xl]{font-size:125%}
@@ -210,6 +210,19 @@ select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-
 .tag{display:inline-block;margin-left:.375rem;padding:0 .5rem;border-radius:99px;font-size:.8125rem;font-weight:700;background:var(--tint);color:var(--brand-deep)}
 .tag.off{background:var(--soft);color:var(--err)}.tag.wait{background:var(--notice-bg);color:var(--notice-ink)}
 .app-ops{display:flex;flex-wrap:wrap;gap:.5rem;margin:.625rem 0 0 3.25rem}
+.app-li>.nm{font-size:1.125rem;font-weight:700}
+#svcAdmin .app-ops{margin-left:0}
+#svcAdmin .btn.big{margin-top:.875rem}
+.svc-add{margin-top:1rem}
+.sv-note{margin:0 0 .5rem}
+.dow{border:0;margin:0 0 1.125rem;padding:0;min-width:0}
+.dow legend{padding:0;font-weight:600;color:var(--muted);font-size:1rem}
+.dow div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.375rem;margin-top:.375rem}
+.dow label{position:relative;margin:0}
+.dow input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
+.dow span{display:grid;place-items:center;height:3rem;border-radius:.875rem;background:var(--soft);color:var(--muted);font-weight:700;font-size:1.0625rem}
+.dow input:checked+span{background:var(--brand);color:var(--brand-ink)}
+.dow input:focus-visible+span{outline:3px solid var(--sun);outline-offset:2px}
 .app-ops .btn{min-height:2.75rem;padding:0 .875rem;font-size:1rem}
 
 /* ---------- 내 정보 ---------- */
@@ -224,7 +237,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-
 .photo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .photo-btns{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0 .75rem}
 .photo-btns .btn{padding:0 .875rem;font-size:1rem}
-.af-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.af-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:0 .75rem}
+.af-row.dates{grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
 .fam{list-style:none;margin:.5rem 0 .75rem;padding:0}
 .fam li{display:flex;align-items:center;justify-content:space-between;min-height:3rem;border-bottom:1px solid var(--line)}
 .fam li button{border:0;background:none;color:var(--err);font-weight:700;min-height:2.75rem;padding:0 .5rem}
@@ -403,9 +417,9 @@ main{padding-bottom:calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom))}
   .page-h{padding-top:4.5rem}.page-h h1{font-size:2.25rem;padding:1rem 0 1.75rem}
   .rows{align-items:start;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem 3rem;margin-top:.5rem}
   .zone{padding:2rem 0}
-  #appAdmin .card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 3rem}
-  #appAdmin .card>:not(.app-li){grid-column:1/-1}
-  #appAdmin .card>.btn.big{max-width:22rem}
+  .adm #appAdmin .card,#svcAdmin .card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 3rem}
+  #appAdmin .card>:not(.app-li),#svcAdmin .card>:not(.app-li){grid-column:1/-1}
+  #appAdmin .card>.btn.big,#svcAdmin .card>.btn{max-width:22rem}
   #summaryBox .card,#cardAdmin .card{max-width:44rem}
   #tab-me>.wrap:last-child{column-count:2;column-gap:4rem;padding-top:.5rem}
   .grp{break-inside:avoid}
@@ -434,63 +448,10 @@ main{padding-bottom:calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom))}
 @media (max-width:359px){.hd-btn.set{font-size:0;gap:0;width:2.5rem;padding:0;justify-content:center}}
 @media (max-width:340px){:root[data-size=xl] .tabbar button{font-size:.75rem}}
 
-/* ---------- 등불 테마: 예전 교인앱의 생김새 (둥근 파란 배너 · 노란 단추 · 흰 카드 · 떠 있는 아래 메뉴) ---------- */
-:root[data-color=lamp] body{background:radial-gradient(56rem 26rem at 100% -10%,var(--glow1) 0,transparent 60%),radial-gradient(44rem 24rem at -10% 0,var(--glow2) 0,transparent 55%),var(--bg);background-attachment:fixed}
-:root[data-color=lamp] .top,:root[data-color=lamp] .top.solid{background:var(--bg);color:var(--ink);margin-bottom:0}
-:root[data-color=lamp] .brand{display:flex;align-items:center;gap:.5rem;font-weight:800}
-:root[data-color=lamp] .brand::before{content:"";flex:none;width:2rem;height:2rem;border-radius:50%;background:url(icons/icon-192.png) center/cover}
-:root[data-color=lamp] .hd-btn{background:var(--tint);color:var(--brand-deep)}
-:root[data-color=lamp] .disc{display:none}
-
-:root[data-color=lamp] .hero{background:none;overflow:visible;padding:.5rem max(1.25rem,env(safe-area-inset-right)) 0 max(1.25rem,env(safe-area-inset-left))}
-:root[data-color=lamp] .hero .wrap{max-width:31.5rem;padding:1.5rem 1.25rem 1.375rem;border-radius:1.625rem;background:var(--banner);overflow:hidden;box-shadow:0 14px 32px var(--hero-glow,rgba(59,141,224,.3))}
-:root[data-color=lamp] .hero .wrap::before,:root[data-color=lamp] .hero .wrap::after,:root[data-color=lamp] .ob-hero::before,:root[data-color=lamp] .ob-hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.16);pointer-events:none}
-:root[data-color=lamp] .hero .wrap::before,:root[data-color=lamp] .ob-hero::before{width:11rem;height:11rem;right:-3rem;top:-4.25rem}
-:root[data-color=lamp] .hero .wrap::after,:root[data-color=lamp] .ob-hero::after{width:7rem;height:7rem;right:3.75rem;top:-3.75rem;background:rgba(255,255,255,.1)}
-:root[data-color=lamp] .hello{max-width:none}
-:root[data-color=lamp] .next{margin-top:1.25rem}
-:root[data-color=lamp] .btn-qr{background:var(--sun);color:#1B1F2A;font-weight:800;box-shadow:0 5px 0 var(--sun-edge)}
-:root[data-color=lamp] .btn-qr .i{color:#1B1F2A}
-:root[data-color=lamp] .btn-qr:active{transform:translateY(3px);box-shadow:0 2px 0 var(--sun-edge)}
-:root[data-color=lamp] .att{margin-top:1.125rem}
-
-:root[data-color=lamp] .sec h2{display:flex;align-items:center;gap:.75rem;font-weight:800}
-:root[data-color=lamp] .sec h2::before{content:"";flex:none;width:.625rem;height:.625rem;margin-left:.3125rem;border-radius:50%;background:var(--dot,#8B6CEB);outline:.3125rem solid color-mix(in srgb,var(--dot,#8B6CEB) 20%,transparent)}
-:root[data-color=lamp] .sec-worship{--dot:#F0A800}
-:root[data-color=lamp] .sec-season{--dot:#FF6B6B}
-:root[data-color=lamp] .sec-grow{--dot:#0CA678}
-:root[data-color=lamp] .sec-office{--dot:#8A5A2B}
-:root[data-color=lamp] :focus-visible{outline-color:var(--brand)}
+/* ---------- 등불 테마: 배치와 모양은 다른 색과 같고, 색만 예전 교인앱 (파란 배너 · 노란 QR 단추) ---------- */
+:root[data-color=lamp] .hero,:root[data-color=lamp] .ob-hero,:root[data-color=lamp] .idcard{background:var(--banner)}
+:root[data-color=lamp] .disc{--sun:#00A0E9;--wedge:#920783}      /* 로고는 늘 교회 로고 본래 색 */
+:root[data-color=lamp] .btn-qr,:root[data-color=lamp] .btn-qr .i{background:var(--sun);color:#1B1F2A}
 :root[data-color=lamp] .done-ic{color:#1B1F2A}
-:root[data-color=lamp] .tile,:root[data-color=lamp] #summaryBox .card,:root[data-color=lamp] .comp{box-shadow:var(--shadow)}
-:root[data-color=lamp] .tile .ic{box-shadow:0 3px 10px rgba(60,50,90,.16)}
-
-:root[data-color=lamp] .page-h{background:none;color:var(--ink);padding-top:.5rem}
-:root[data-color=lamp] .ob-hero,:root[data-color=lamp] .idcard{background:var(--banner)}
-:root[data-color=lamp] .btn-qr:hover{background:var(--sun)}
-@media (max-width:400px){:root[data-color=lamp][data-size=xl] .hd-btn.set{font-size:0;gap:0;width:2.5rem;padding:0;justify-content:center}}
-@media (max-width:959px){
-  :root[data-color=lamp] main{padding-bottom:calc(var(--bar) + 2.5rem + env(safe-area-inset-bottom))}
-  :root[data-color=lamp] .tabbar{left:.75rem;right:.75rem;bottom:calc(.625rem + env(safe-area-inset-bottom));max-width:38rem;margin:0 auto;padding:0;border:0;border-radius:1.375rem;background:var(--bar-bg);box-shadow:var(--bar-shadow)}
-  :root[data-color=lamp] .tabbar .wrap{padding:0 .375rem}
-  :root[data-color=lamp] .tabbar .on{background:var(--tint)}
-  :root[data-color=lamp] .tabbar .scan{background:var(--sun);color:#1B1F2A;font-weight:800;box-shadow:0 3px 0 var(--sun-edge)}
-  :root[data-color=lamp] .hero-act{flex-direction:column;gap:.875rem}
-  :root[data-color=lamp] .btn-qr{flex:none;min-height:4.25rem;font-size:1.3125rem}
-  :root[data-color=lamp] .btn-card{min-height:3.25rem}
-}
-@media (min-width:600px) and (max-width:959px){:root[data-color=lamp] .hero .wrap{max-width:39.5rem;padding:1.75rem}}
-@media (min-width:960px){
-  :root[data-color=lamp] .tabbar .wrap{padding-left:13rem}
-  :root[data-color=lamp] .tabbar button{color:var(--muted)}
-  :root[data-color=lamp] .tabbar button:hover{background:var(--press)}
-  :root[data-color=lamp] .tabbar .on,:root[data-color=lamp] .tabbar .on:hover{background:var(--tint);color:var(--brand-deep)}
-  :root[data-color=lamp] .hero{padding:.75rem 2.5rem 0}
-  :root[data-color=lamp] .hero .wrap{max-width:67rem;padding:2.5rem 2.75rem 2.25rem}
-  :root[data-color=lamp] .hero .wrap::before{width:26rem;height:26rem;right:-6rem;top:-9rem}
-  :root[data-color=lamp] .hero .wrap::after{width:15rem;height:15rem;right:15rem;top:-8rem}
-  :root[data-color=lamp] .ob-hero::before{width:30rem;height:30rem;right:-7rem;top:-9rem}
-  :root[data-color=lamp] .ob-hero::after{width:16rem;height:16rem;right:16rem;top:-7rem}
-  :root[data-color=lamp] .next{margin-top:1.75rem}
-  :root[data-color=lamp] .page-h{padding-top:1.25rem}
-}
+:root[data-color=lamp] :focus-visible{outline-color:var(--brand)}
+@media (max-width:959px){:root[data-color=lamp] .tabbar .scan{background:var(--sun);color:#1B1F2A}}

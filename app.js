@@ -32,26 +32,41 @@
       .formatToParts(d || new Date()).reduce((o, x) => (o[x.type] = x.value, o), {});
     return { date: p.year + '-' + p.month + '-' + p.day, min: (+p.hour) * 60 + (+p.minute), dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) };
   }
-  // 예배 시간표는 config.js 의 SERVICES. 서버(Code.gs)와 같은 규칙입니다.
+  // 예배 시간표: 시트 「예배시간」 탭에서 받은 것(이 폰에 저장해 둠). 아직 없으면 config.js 의 SERVICES. 서버(Code.gs)와 같은 규칙입니다.
+  const HM = /^([01]\d|2[0-4]):[0-5]\d$/;
+  const okServices = l => (Array.isArray(l) ? l : []).filter(s => s && s.id && s.name && HM.test(s.start) && HM.test(s.from) && HM.test(s.to) && (s.date || Array.isArray(s.dow)));
+  let SVC = okServices(store.get('jjc_services', []));
+  let svcLive = false;                                // 서버(Code.gs)가 예배 시간 기능을 아는 새 판인지
+  const services = () => SVC.length ? SVC : CFG.SERVICES;
+  function setServices(l) { SVC = okServices(l); svcLive = true; store.set('jjc_services', SVC); }
   const hm = t => { const p = t.split(':'); return +p[0] * 60 + +p[1]; };
-  const offDay = (date, s) => !!s.rest || (CFG.SERVICE_OFF || []).includes(date + ' ' + s.name);
-  const serviceAt = t => CFG.SERVICES.find(s => !offDay(t.date, s) && s.dow.includes(t.dow) && t.min >= hm(s.from) && t.min < hm(s.to));
-  function serviceOf(d) { const s = serviceAt(kst(d)); return s ? s.name : '기타'; }
+  const endMin = s => hm(s.to) <= hm(s.from) ? hm(s.to) + 1440 : hm(s.to);          // 자정을 넘기는 예배
+  const resting = (s, date) => !!s.rest && (!s.restFrom || date >= s.restFrom) && (!s.restTo || date <= s.restTo);
+  const onDay = k => services().filter(s => s.date ? s.date === k.date : s.dow.includes(k.dow) && !resting(s, k.date));
+  const dayOff = (n, d) => kst(new Date((d ? +d : Date.now()) + n * 864e5));
+  function serviceAt(d) {
+    const pick = (k, min) => onDay(k).filter(s => min >= hm(s.from) && min < endMin(s)).sort((a, b) => !!b.date - !!a.date || hm(a.start) - hm(b.start))[0];
+    const t = kst(d);
+    return pick(t, t.min) || pick(dayOff(-1, d), t.min + 1440) || null;             // 뒤: 어젯밤에 시작한 예배(송구영신 등)
+  }
+  function serviceOf(d) { const s = serviceAt(d); return s ? s.name : '기타'; }
   function clock(t) {
-    const m = hm(t), h = Math.floor(m / 60), w = h < 6 ? '새벽' : h < 12 ? '오전' : h < 18 ? '오후' : '저녁';
-    return w + ' ' + (h > 12 ? h - 12 : h) + ':' + String(m % 60).padStart(2, '0');
+    const m = hm(t) % 1440, h = Math.floor(m / 60), w = h < 1 || h >= 22 ? '밤' : h < 6 ? '새벽' : h < 12 ? '오전' : h < 18 ? '오후' : '저녁';
+    return w + ' ' + (h % 12 || 12) + ':' + String(m % 60).padStart(2, '0');
   }
   // 지금 출석할 수 있는 예배, 없으면 다음 예배
   function nextService() {
-    const t = kst(), cur = serviceAt(t);
+    const t = kst(), cur = serviceAt();
     if (cur) return { now: true, s: cur };
-    for (let i = 0; i < 8; i++) {
-      const k = kst(new Date(Date.now() + i * 864e5));
-      const s = CFG.SERVICES.filter(x => x.dow.includes(k.dow) && (i || hm(x.start) > t.min) && !offDay(k.date, x)).sort((a, b) => hm(a.start) - hm(b.start))[0];
-      if (s) return { now: false, s, day: i === 0 ? '오늘' : i === 1 ? '내일' : k.dow === 0 ? '주일' : '월화수목금토'[k.dow - 1] + '요일' };
+    for (let i = 0; i < 15; i++) {
+      const k = dayOff(i);
+      const s = onDay(k).filter(x => i || hm(x.start) > t.min).sort((a, b) => hm(a.start) - hm(b.start) || !!b.date - !!a.date)[0];
+      if (s) return { now: false, s, day: i === 0 ? '오늘' : i === 1 ? '내일' : i > 6 ? koDate(k.date) : DOWS[k.dow] };
     }
     return null;
   }
+  const DOWS = ['주일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+  const koDate = d => +d.slice(5, 7) + '월 ' + +d.slice(8) + '일';
 
   /* ---------- 작은 도우미 ---------- */
   let toastTimer;
@@ -77,7 +92,7 @@
   const THEME_NAME = { auto: '기기 따라', light: '밝게', dark: '어둡게' };
   const raw = { get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
   const setAttr = (k, v) => { const d = document.documentElement; v ? d.setAttribute(k, v) : d.removeAttribute(k); };
-  function paintBar() { const m = document.querySelector('meta[name="theme-color"]'); if (!m) return; const s = getComputedStyle(document.documentElement); m.content = s.getPropertyValue('--theme-bar').trim() || s.getPropertyValue('--hero').trim() || '#6A0A60'; }
+  function paintBar() { const m = document.querySelector('meta[name="theme-color"]'); if (!m) return; const s = getComputedStyle(document.documentElement); m.content = s.getPropertyValue('--hero').trim() || '#6A0A60'; }
   function getTheme() { const t = raw.get('jjc_theme'); return t === 'light' || t === 'dark' ? t : 'auto'; }
   function applyTheme(t) { const v = t === 'auto' ? '' : t; raw.set('jjc_theme', v); setAttr('data-theme', v); paintBar(); }
   // 색 5가지: 교회색(기본) · 등불(예전 앱) · 하늘 · 숲 · 노을 — 밝기와 따로 고릅니다
@@ -231,11 +246,14 @@
   const netMsg = e => isNetErr(e) ? '서버가 잠시 느려요. 조금 뒤 다시 불러오기를 눌러 주세요.' : ((e && e.message) || '실패');
   async function sheetGet(payload) { return gasGet(payload); }
   // 시트에 올라온 앱 줄을 받아 홈에 반영. 실패하거나 예전 Code.gs면 조용히 넘어가고 apps.json(+저장해 둔 목록)만 보여 줍니다.
+  let sheetAt = 0;
   async function refreshSheetApps(force) {
     if (!CFG.GAS_URL) return;
     try {
       const d = await sheetGet({ action: 'apps', pin: pinNow() });
       if (!d || !d.ok || !Array.isArray(d.items)) return;
+      sheetAt = Date.now();
+      if (Array.isArray(d.services)) { setServices(d.services); renderSvcAdmin(); tickHome(); }
       const same = JSON.stringify(d.items) === JSON.stringify(SHEET_ROWS);
       SHEET_ROWS = d.items;
       store.set('jjc_apps_cache', d.items.filter(x => !x.target || x.target === 'all'));
@@ -327,7 +345,8 @@
   // 화면을 켜 둔 채 시간이 지나도 '다음 예배'와 출석 표시가 맞도록
   const tickHome = () => { if (profile && !$('main').hidden) { renderNext(); renderAtt(); } };
   setInterval(tickHome, 30000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tickHome(); });
+  // 앱을 켜 둔 채로 다시 볼 때: 10분이 지났으면 앱 목록과 예배 시간도 새로 받음
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; tickHome(); if (sheetAt && Date.now() - sheetAt > 6e5) refreshSheetApps(); });
 
   /* ---------- 사역자 탭 ---------- */
   // 권한: 'staff'(사역자) 또는 'pastor'(목회자 — 사역자용도 모두 보임). 앱을 닫으면 다시 잠깁니다.
@@ -346,8 +365,8 @@
     $('staffBody').innerHTML = '<div class="role-bar"><span>' + (r === 'pastor' ? '목회자로 열림' : '사역자·목자로 열림') + '</span><button type="button" id="btnLock">' + svg('lock') + '잠그기</button></div>' +
       (r === 'pastor' && pastorList ? zone(st.pastorTitle || '목회자 전용', '목회자 PIN에서만 보여요', rows(pastorList)) : '') +
       zone('사역자·목자', '', (rows(staffList) || '<p class="muted">아직 열린 앱이 없어요.</p>') + '<div id="summaryBox"></div>') +
-      (r === 'pastor' ? '<section class="zone"><div id="appAdmin"></div>' + (CFG.CARD_VERIFY ? '<div id="cardAdmin"></div>' : '') + '</section>' : '');
-    if (r === 'pastor') loadAppAdmin();
+      (r === 'pastor' ? '<section class="zone adm"><div id="svcAdmin"></div></section><section class="zone adm"><div id="appAdmin"></div>' + (CFG.CARD_VERIFY ? '<div id="cardAdmin"></div>' : '') + '</section>' : '');
+    if (r === 'pastor') { renderSvcAdmin(); loadAppAdmin(); }
     if (r === 'pastor' && CFG.CARD_VERIFY) loadCardAdmin();
   }
   async function showSummary() {
@@ -522,6 +541,100 @@
       toast(op === 'approve' ? '승인했어요' : '해제했어요');
     } catch (e) { toast('처리하지 못했어요: ' + e.message); }
     loadCardAdmin();
+  }
+
+  /* ---------- 목회자 전용: 예배 시간 (특별 예배 넣기 · 방학 · 고치기) ---------- */
+  const DOW1 = '일월화수목금토';
+  const md = d => d ? +d.slice(5, 7) + '/' + +d.slice(8) : '';
+  function svcWhen(s) {
+    if (s.date) return koDate(s.date) + ' ' + DOWS[new Date(s.date + 'T00:00:00Z').getUTCDay()] + ' ' + clock(s.start);
+    const d = s.dow.slice().sort((a, b) => a - b), run = d.length > 2 && d.every((x, i) => !i || x === d[i - 1] + 1);
+    return (d.length === 7 ? '매일' : d.length === 1 ? '매주 ' + DOWS[d[0]] : run ? DOW1[d[0]] + '~' + DOW1[d[d.length - 1]] : d.map(x => DOW1[x]).join('·')) + ' ' + clock(s.start);
+  }
+  function restTag(s) {
+    if (!s.rest) return '';
+    const t = kst().date;
+    if (s.restTo && s.restTo < t) return '';                                         // 방학이 끝남
+    const span = s.restFrom || s.restTo ? ' ' + md(s.restFrom) + '~' + md(s.restTo) : '';
+    return s.restFrom && s.restFrom > t ? '<span class="tag wait">방학 예정' + span + '</span>' : '<span class="tag off">방학 중' + span + '</span>';
+  }
+  const restOver = s => !!(s.rest && s.restTo && s.restTo < kst().date);
+  function renderSvcAdmin() {
+    const box = $('svcAdmin'); if (!box) return;
+    const li = s => '<div class="app-li"><div class="nm">' + esc(s.name) + (s.date ? '' : restTag(s)) + '</div>' +
+      '<div class="muted">' + esc(svcWhen(s) + (s.place ? ' · ' + s.place : '')) + '</div>' +
+      (svcLive ? '<div class="app-ops"><button type="button" class="btn" data-svc-op="edit" data-id="' + esc(s.id) + '">고치기</button>' +
+        (s.date ? '<button type="button" class="btn danger-soft" data-svc-op="del" data-id="' + esc(s.id) + '">지우기</button>'
+          : '<button type="button" class="btn" data-svc-op="rest" data-id="' + esc(s.id) + '">' + (s.rest && !restOver(s) ? '다시 시작' : '방학 시작') + '</button>') + '</div>' : '') + '</div>';
+    const l = services(), t = kst().date, sp = l.filter(s => s.date && s.date >= t).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+    const wk = l.filter(s => !s.date).sort((a, b) => (Math.min(...a.dow) - Math.min(...b.dow)) || hm(a.start) - hm(b.start));
+    box.innerHTML = '<div class="card"><h2>예배 시간</h2>' +
+      (svcLive ? '<p class="muted small">여기서 바꾸면 성도님들 앱의 「다음 예배」와 출석 기록에 함께 적용돼요.</p><button type="button" class="btn primary big" data-svc-op="special">＋ 특별 예배 넣기</button>'
+        : '<p class="muted small">출석 시트의 Apps Script를 새 판으로 배포하면 여기서 예배를 넣고 뺄 수 있어요. (GUIDE.md 1번)</p>') +
+      (svcLive || sp.length ? '<div class="sub-h">특별 예배</div>' + (sp.map(li).join('') || '<p class="muted">넣어 둔 특별 예배가 없어요. 성탄절 · 송구영신 예배를 미리 넣어 두면 그날 안내돼요.</p>') : '') +
+      '<div class="sub-h">매주 예배</div>' + wk.map(li).join('') +
+      (svcLive ? '<button type="button" class="btn svc-add" data-svc-op="weekly">＋ 매주 예배 넣기</button>' : '') + '</div>';
+  }
+  async function svcPost(payload) {
+    const d = await gasPost(Object.assign({ pin: pinNow() }, payload));
+    if (!d.ok) throw new Error(d.error || '실패');
+    if (Array.isArray(d.services)) setServices(d.services);
+    renderSvcAdmin(); tickHome();
+  }
+  const svcWhy = e => isNetErr(e) ? '서버가 느려요. 잠시 뒤 다시 눌러 주세요.' : e.message;
+  let svForm = null, svAuto = true;                   // svAuto: 출석 받는 시간을 시작 시각에 맞춰 저절로 채움
+  const pad = m => { m = (m + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  function svErr(m) { const e = $('svErr'); e.hidden = !m; e.textContent = m || ''; }
+  function svFill() { const v = $('svStart').value; if (svAuto && HM.test(v)) { $('svFrom').value = pad(hm(v) - 60); $('svTo').value = pad(hm(v) + 120); } }
+  function openSvc(s, special) {
+    svForm = s ? { id: s.id, special: !!s.date } : { id: '', special };
+    svAuto = !s;
+    $('svHead').textContent = s ? '예배 고치기' : special ? '특별 예배 넣기' : '매주 예배 넣기';
+    $('svDateBox').hidden = !svForm.special; $('svDowBox').hidden = svForm.special; $('svRestBox').hidden = svForm.special;
+    $('svName').value = s ? s.name : ''; $('svName').placeholder = special ? '예: 송구영신예배' : '예: 화요중보기도회';
+    $('svDate').value = s && s.date ? s.date : ''; $('svDate').min = s ? '' : kst().date;
+    document.querySelectorAll('#svDow input').forEach(c => { c.checked = !!(s && s.dow && s.dow.includes(+c.value)); });
+    $('svStart').value = s ? s.start : ''; $('svPlace').value = s ? s.place || '' : '은혜홀';
+    $('svFrom').value = s ? s.from : ''; $('svTo').value = s ? s.to.replace('24:', '00:') : '';
+    const rest = !!(s && s.rest && !restOver(s));
+    $('svRest').checked = rest; $('svRestDates').hidden = !rest;
+    $('svRestFrom').value = rest ? s.restFrom || '' : ''; $('svRestTo').value = rest ? s.restTo || '' : '';
+    $('svDel').hidden = !s; svErr(''); $('svSave').disabled = false; $('svcModal').hidden = false;
+    if (!s) $('svName').focus();
+  }
+  async function saveSvc() {
+    const v = id => $(id).value.trim(), rest = !svForm.special && $('svRest').checked;
+    const s = { id: svForm.id, name: v('svName'), start: v('svStart'), from: v('svFrom'), to: v('svTo') === '00:00' ? '24:00' : v('svTo'), place: v('svPlace') };
+    if (!s.name) return svErr('예배 이름을 적어 주세요');
+    if (svForm.special) { s.date = v('svDate'); if (!s.date) return svErr('날짜를 골라 주세요'); }
+    else { s.dow = [...document.querySelectorAll('#svDow input:checked')].map(c => +c.value); if (!s.dow.length) return svErr('요일을 골라 주세요'); }
+    if (!s.start) return svErr('시작 시각을 골라 주세요');
+    if (!s.from || !s.to) return svErr('출석 받는 시간을 골라 주세요');
+    if (rest) {
+      s.rest = true; s.restFrom = v('svRestFrom'); s.restTo = v('svRestTo');
+      if (s.restFrom && s.restTo && s.restTo < s.restFrom) return svErr('쉬는 마지막 날이 첫날보다 빨라요');
+    }
+    svErr(''); $('svSave').disabled = true;
+    try { await svcPost({ action: 'service_save', service: s }); $('svcModal').hidden = true; toast('저장했어요'); }
+    catch (e) { svErr('저장하지 못했어요. ' + svcWhy(e)); $('svSave').disabled = false; }
+  }
+  async function delSvc(id, btn) {
+    const s = services().find(x => x.id === id); if (!s) return;
+    if (!confirm('"' + s.name + '"을(를) 지울까요? 이미 기록된 출석은 그대로 남아요.' + (s.date ? '' : '\n잠시 쉬는 것이라면 지우지 말고 「방학 시작」을 눌러 주세요.'))) return;
+    btn.disabled = true;
+    try { await svcPost({ action: 'service_delete', id }); $('svcModal').hidden = true; toast('지웠어요'); }
+    catch (e) { toast('지우지 못했어요. ' + svcWhy(e)); btn.disabled = false; }
+  }
+  async function svcOp(btn) {
+    const op = btn.dataset.svcOp, id = btn.dataset.id;
+    if (op === 'special' || op === 'weekly') return openSvc(null, op === 'special');
+    if (op === 'del') return delSvc(id, btn);
+    const s = services().find(x => x.id === id); if (!s) return;
+    if (op === 'edit') return openSvc(s);
+    const on = !(s.rest && !restOver(s));                                             // 방학 시작 / 다시 시작
+    btn.disabled = true;
+    try { await svcPost({ action: 'service_save', service: Object.assign({}, s, { rest: on, restFrom: '', restTo: '' }) }); toast(on ? s.name + ' 방학이에요. 날짜는 「고치기」에서 정할 수 있어요' : s.name + ' 다시 시작해요'); }
+    catch (e) { toast('바꾸지 못했어요. ' + svcWhy(e)); btn.disabled = false; }
   }
 
   /* ---------- 목회자 전용: 앱 관리 (추가 · 고치기 · 숨기기 · 삭제) ---------- */
@@ -1142,6 +1255,13 @@
       const u = $('afUrl').value.trim();
       if (/^https:\/\/\S{4,}$/.test(u)) window.open(u, '_blank', 'noopener'); else afErr('먼저 https:// 로 시작하는 주소를 적어 주세요');
     });
+    $('svcForm').addEventListener('submit', e => { e.preventDefault(); saveSvc(); });
+    $('svcForm').addEventListener('input', () => svErr(''));
+    $('svClose').addEventListener('click', () => { $('svcModal').hidden = true; });
+    $('svStart').addEventListener('input', svFill);
+    ['svFrom', 'svTo'].forEach(id => $(id).addEventListener('input', () => { svAuto = false; }));
+    $('svRest').addEventListener('change', () => { $('svRestDates').hidden = !$('svRest').checked; });
+    $('svDel').addEventListener('click', () => delSvc(svForm.id, $('svDel')));
     $('btnInstall').addEventListener('click', doInstall);
     $('ibGo').addEventListener('click', doInstall);
     $('ibClose').addEventListener('click', () => { $('installBar').hidden = true; store.set('jjc_install_closed', Date.now()); });
@@ -1226,6 +1346,7 @@
       if (e.target.closest('[data-special="phonebook"]')) { openPhonebook(); return; }
       if (e.target.closest('[data-special="mokcheck"]')) { openMokcheck(); return; }
       if (e.target.closest('[data-special="mokstat"]')) { openMokstat(); return; }
+      const sop = e.target.closest('[data-svc-op]'); if (sop) { svcOp(sop); return; }
       const aop = e.target.closest('[data-app-op]'); if (aop) { appOp(aop); return; }
       const cop = e.target.closest('[data-card-op]'); if (cop) { cardAdminOp(cop); return; }
       if (e.target.closest('#btnCardAdminRefresh')) { loadCardAdmin(); return; }

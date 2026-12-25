@@ -5,9 +5,8 @@
  * - 사역자·목회자 PIN은 이 파일에 적지 않습니다. 구글 시트 메뉴 「교인앱 관리」에서 정하고 서버(Apps Script)만 확인합니다. GUIDE.md.
  * - MOKJANGS    : 처음 등록할 때 고르는 소속 목록 (목장 + 교역자)
  * - LOCATIONS   : QR의 loc 값 → 화면에 보일 이름
- * - SERVICES    : 예배 시간표. 홈 화면의 "다음 예배"와 출석 예배 구분에 씁니다.
- *                 start=실제 시작, from~to=출석으로 인정하는 시간. 시트에 적히는 예배 구분은 Code.gs 의 SERVICES 가 정하므로 시간을 바꿀 때는 둘 다 고쳐 주세요.
- * - SERVICE_OFF : 쉬는 예배. 예) ["2027-01-01 새벽기도회", "2027-01-01 금향로기도회"]
+ * - SERVICES    : 기본 예배 시간표. 인터넷이 안 되거나 시트를 못 읽을 때만 씁니다.
+ *                 실제 시간표는 출석 시트의 「예배시간」 탭이고, 앱의 사역자·목자 탭(목회자 PIN) → "예배 시간"에서 고칩니다.
  */
 window.JJC_CONFIG = {
   CHURCH_NAME: "장유중앙교회",
@@ -37,13 +36,12 @@ window.JJC_CONFIG = {
     main_hall: "은혜홀",
     faith_hall: "믿음홀"
   },
-  SERVICES: [      // dow: 0=주일 1=월 … 6=토
-    { name: "주일 1부",       dow: [0],                start: "08:50", from: "08:00", to: "10:15", place: "은혜홀" },
-    { name: "주일 2부",       dow: [0],                start: "10:50", from: "10:15", to: "13:00", place: "은혜홀" },
-    { name: "주일 오후찬양",  dow: [0],                start: "14:00", from: "13:00", to: "16:00", place: "은혜홀" },
-    { name: "수요예배",       dow: [3],                start: "19:30", from: "18:30", to: "21:30", place: "은혜홀" },
-    { name: "금향로기도회",   dow: [5],                start: "21:00", from: "20:00", to: "24:00", place: "은혜홀", rest: true },   // rest: 방학 중
-    { name: "새벽기도회",     dow: [1, 2, 3, 4, 5, 6], start: "05:30", from: "04:30", to: "07:00", place: "믿음홀" }
-  ],
-  SERVICE_OFF: []
+  SERVICES: [      // dow: 0=주일 1=월 … 6=토, start=시작, from~to=출석 받는 시간, rest: true=방학 중
+    { id: "sun1", name: "주일 1부",      dow: [0],                start: "08:50", from: "08:00", to: "10:15", place: "은혜홀" },
+    { id: "sun2", name: "주일 2부",      dow: [0],                start: "10:50", from: "10:15", to: "13:00", place: "은혜홀" },
+    { id: "sun3", name: "주일 오후찬양", dow: [0],                start: "14:00", from: "13:00", to: "16:00", place: "은혜홀" },
+    { id: "wed",  name: "수요예배",      dow: [3],                start: "19:30", from: "18:30", to: "21:30", place: "은혜홀" },
+    { id: "fri",  name: "금향로기도회",  dow: [5],                start: "21:00", from: "20:00", to: "24:00", place: "은혜홀", rest: true },
+    { id: "dawn", name: "새벽기도회",    dow: [1, 2, 3, 4, 5, 6], start: "05:30", from: "04:30", to: "07:00", place: "믿음홀" }
+  ]
 };

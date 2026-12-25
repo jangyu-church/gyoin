@@ -13,14 +13,15 @@ var DEDUP_MINUTES = 5;          // 같은 날·같은 예배·같은 사람이 �
 // 시트를 열면 위쪽 메뉴 「교인앱 관리 → 사역자 PIN 정하기 / 목회자 PIN 정하기」로 정하고,
 // 스크립트 속성(PIN_STAFF, PIN_PASTOR)에 '소금:해시' 모양으로만 저장됩니다.
 var LOCATIONS = { main_hall: '은혜홀', faith_hall: '믿음홀' };
-// 예배 시간표 (dow: 0=일 … 6=토, 시작 이상 ~ 끝 미만, 24시간제 "시:분")
+// 처음 기본 예배 시간표. 시트에 「예배시간」 탭이 생긴 뒤에는 그 탭이 진짜 시간표이고, 교인앱(목회자 PIN → 예배 시간)에서 고칩니다.
+// dow: 0=일 … 6=토, from 이상 ~ to 미만에 찍으면 그 예배 출석, rest: 방학 중
 var SERVICES = [
-  { name: '주일 1부',       dow: [0],             from: '08:00', to: '10:15' },   // 오전 8:50 은혜홀
-  { name: '주일 2부',       dow: [0],             from: '10:15', to: '13:00' },   // 오전 10:50 은혜홀
-  { name: '주일 오후찬양',  dow: [0],             from: '13:00', to: '16:00' },   // 오후 2:00 은혜홀
-  { name: '수요예배',       dow: [3],             from: '18:30', to: '21:30' },   // 저녁 7:30 은혜홀
-  { name: '금요심야기도회', dow: [5],             from: '20:00', to: '24:00' },   // 저녁 9:00 은혜홀
-  { name: '새벽기도회',     dow: [1, 2, 3, 4, 5, 6], from: '04:30', to: '07:00' } // 오전 5:30 믿음홀
+  { id: 'sun1',  name: '주일 1부',      dow: [0], start: '08:50', from: '08:00', to: '10:15', place: '은혜홀' },
+  { id: 'sun2',  name: '주일 2부',      dow: [0], start: '10:50', from: '10:15', to: '13:00', place: '은혜홀' },
+  { id: 'sun3',  name: '주일 오후찬양', dow: [0], start: '14:00', from: '13:00', to: '16:00', place: '은혜홀' },
+  { id: 'wed',   name: '수요예배',      dow: [3], start: '19:30', from: '18:30', to: '21:30', place: '은혜홀' },
+  { id: 'fri',   name: '금향로기도회',  dow: [5], start: '21:00', from: '20:00', to: '24:00', place: '은혜홀', rest: true },
+  { id: 'dawn',  name: '새벽기도회',    dow: [1, 2, 3, 4, 5, 6], start: '05:30', from: '04:30', to: '07:00', place: '믿음홀' }
 ];
 var HEADERS = ['타임스탬프', '날짜', '성명', '소속 목장', '연락처 뒷자리', '예배 구분', '스캔 위치/경로', '동반 여부'];
 // ================================
@@ -36,6 +37,7 @@ function setup() {
   sh.getRange('E:E').setNumberFormat('@');   // 0123 같은 앞자리 0 보존
   cardSheet_();
   appsSheet_();
+  servicesSheet_();
   Logger.log('준비 완료. 이제 배포 → 새 배포 → 웹 앱 으로 주소를 만들어 주세요.');
 }
 
@@ -142,15 +144,22 @@ function json_(o) {
 
 function toMin_(hhmm) { var p = hhmm.split(':'); return Number(p[0]) * 60 + Number(p[1]); }
 
+// 그 시각에 출석할 수 있는 예배 이름 (교인앱 app.js 의 serviceAt 과 같은 규칙)
 function serviceOf_(d) {
-  var dow = Number(Utilities.formatDate(d, TZ, 'u')) % 7;      // u: 월=1…일=7 → 일=0
-  var min = toMin_(Utilities.formatDate(d, TZ, 'HH:mm'));
-  for (var i = 0; i < SERVICES.length; i++) {
-    var s = SERVICES[i];
-    if (s.dow.indexOf(dow) > -1 && min >= toMin_(s.from) && min < toMin_(s.to)) return s.name;
-  }
-  return '기타';
+  var list = services_(), min = toMin_(Utilities.formatDate(d, TZ, 'HH:mm'));
+  var s = serviceIn_(list, d, min) || serviceIn_(list, new Date(d.getTime() - 86400000), min + 1440);   // 뒤: 어젯밤에 시작해 자정을 넘긴 예배(송구영신 등)
+  return s ? s.name : '기타';
 }
+function serviceIn_(list, day, min) {
+  var date = Utilities.formatDate(day, TZ, 'yyyy-MM-dd'), dow = Number(Utilities.formatDate(day, TZ, 'u')) % 7;      // u: 월=1…일=7 → 일=0
+  var hit = list.filter(function (s) {
+    if (s.date ? s.date !== date : (s.dow.indexOf(dow) < 0 || resting_(s, date))) return false;
+    var a = toMin_(s.from), z = toMin_(s.to);
+    return min >= a && min < (z <= a ? z + 1440 : z);
+  }).sort(function (a, b) { return (b.date ? 1 : 0) - (a.date ? 1 : 0) || toMin_(a.start) - toMin_(b.start); });   // 특별 예배가 먼저
+  return hit[0] || null;
+}
+function resting_(s, date) { return !!s.rest && (!s.restFrom || date >= s.restFrom) && (!s.restTo || date <= s.restTo); }
 
 // 시트 수식 주입 방지 + 길이 제한
 function clean_(v, max) {
@@ -169,6 +178,8 @@ function doPost(e) {
     if (body.action === 'card_approve') return cardApprove_(body);
     if (body.action === 'app_save') return appSave_(body);
     if (body.action === 'app_delete') return appDelete_(body);
+    if (body.action === 'service_save') return serviceSave_(body);
+    if (body.action === 'service_delete') return serviceDelete_(body);
     if (body.action !== 'checkin') return json_({ ok: false, error: '알 수 없는 요청' });
 
     var loc = String(body.loc || '');
@@ -230,7 +241,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.action === 'card_status') return cardStatus_(p);
   if (p.action === 'card_list') return cardList_(p);
-  if (p.action === 'apps') return json_({ ok: true, items: appsList_(pinRole_(p.pin, p)) });
+  if (p.action === 'apps') return json_({ ok: true, items: appsList_(pinRole_(p.pin, p)), services: services_() });
   if (p.action === 'apps_all') return appsAll_(p);
   if (p.action !== 'summary') return json_({ ok: true, app: '장유중앙교회 교인앱 출석', time: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm') });
 
@@ -457,4 +468,109 @@ function appDelete_(b) {
   var id = String(b.id || ''), sh = appsSheet_(), vals = appsValues_(sh);
   for (var i = vals.length - 1; i >= 0; i--) { if (plain_(vals[i][0]) === id) sh.deleteRow(i + 2); }
   return json_({ ok: true });
+}
+
+
+// ===== 예배 시간 (교인앱 목회자 화면에서 넣고 빼기) =====
+// 시트 「예배시간」 탭에 한 줄이 예배 하나입니다. 요일이 있으면 매주 예배, 날짜가 있으면 그날 하루만 있는 특별 예배입니다.
+// 상태가 '방학'이면 쉽니다. 쉬는 첫날·마지막 날을 적으면 그 기간만 쉬고, 비우면 '진행'으로 바꿀 때까지 쉽니다.
+var SERVICE_SHEET = '예배시간';
+var SERVICE_HEADERS = ['id', '예배 이름', '요일(매주)', '날짜(특별 예배)', '시작', '출석 받기 시작', '출석 받기 끝', '장소', '상태', '쉬는 첫날', '쉬는 마지막 날', '수정일'];
+var DOW_KO = '일월화수목금토';
+
+function servicesSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(SERVICE_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(SERVICE_SHEET);
+    sh.getRange('A:L').setNumberFormat('@');
+    sh.getRange(1, 1, 1, SERVICE_HEADERS.length).setValues([SERVICE_HEADERS]).setFontWeight('bold').setBackground('#FFF1CC');
+    sh.setFrozenRows(1);
+    sh.getRange(2, 1, SERVICES.length, SERVICE_HEADERS.length).setValues(SERVICES.map(serviceToRow_));
+  }
+  return sh;
+}
+function serviceToRow_(s) {
+  return [s.id, s.name, (s.dow || []).map(function (d) { return DOW_KO.charAt(d); }).join(','), s.date || '', s.start, s.from, s.to, s.place || '',
+          s.rest ? '방학' : '진행', s.restFrom || '', s.restTo || '', today_()];
+}
+function time_(v) {
+  var m = /^(\d{1,2}):(\d{2})$/.exec(plain_(v).trim());
+  if (!m || Number(m[2]) > 59 || Number(m[1]) * 60 + Number(m[2]) > 1440) return '';
+  return ('0' + m[1]).slice(-2) + ':' + m[2];
+}
+function realDate_(v) {                                                 // 달력에 있는 날짜만 (2026-02-31 같은 것은 빈칸)
+  var s = dateStr_(v), d = s ? new Date(s + 'T00:00:00Z') : null;
+  return d && !isNaN(d) && d.toISOString().slice(0, 10) === s ? s : '';
+}
+function serviceFromRow_(v) {
+  var s = { id: plain_(v[0]), name: plain_(v[1]).trim(), start: time_(v[4]), from: time_(v[5]), to: time_(v[6]), place: plain_(v[7]).trim() };
+  var date = realDate_(v[3]), dow = [], days = String(v[2]).indexOf('매일') > -1 ? DOW_KO : String(v[2]).replace(/요일/g, '');   // '월요일'의 '일'을 주일로 읽지 않게
+  for (var i = 0; i < 7; i++) if (days.indexOf(DOW_KO.charAt(i)) > -1) dow.push(i);
+  if (date) s.date = date; else s.dow = dow;
+  if (!s.id || !s.name || !s.start || !s.from || !s.to || (!date && !dow.length)) return null;     // 잘못 적힌 줄은 건너뜀
+  if (!date && plain_(v[8]).trim() === '방학') { s.rest = true; s.restFrom = realDate_(v[9]); s.restTo = realDate_(v[10]); }
+  return s;
+}
+function serviceRows_(sh) {
+  var n = sh ? sh.getLastRow() - 1 : 0;
+  return n > 0 ? sh.getRange(2, 1, n, SERVICE_HEADERS.length).getDisplayValues() : [];
+}
+// 지금 시간표. 출석이 몰릴 때 빠르도록 1분 동안 기억합니다(시트를 직접 고치면 1분 안에 반영).
+function services_() {
+  var hit = null;
+  try { hit = CacheService.getScriptCache().get('services'); } catch (e) {}
+  if (hit) return JSON.parse(hit);
+  var list = serviceRows_(SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SERVICE_SHEET)).map(serviceFromRow_).filter(function (s) { return s; });
+  if (!list.length) list = SERVICES;
+  var old = Utilities.formatDate(new Date(Date.now() - 2 * 86400000), TZ, 'yyyy-MM-dd');
+  list = list.filter(function (s) { return !s.date || s.date > old; });                            // 지난 특별 예배는 빼고(시트에는 남아 있음)
+  try { CacheService.getScriptCache().put('services', JSON.stringify(list), 60); } catch (e) {}
+  return list;
+}
+function servicesChanged_() { try { CacheService.getScriptCache().remove('services'); } catch (e) {} return services_(); }
+
+function serviceSave_(b) {
+  if (pinLock_(devOf_(b))) return json_({ ok: false, error: '잠시 뒤 다시 시도해 주세요' });
+  if (pinRole_(b.pin, b) !== 'pastor') return json_({ ok: false, error: '목회자 PIN이 필요합니다' });
+  var a = b.service || {}, s = { id: String(a.id || ''), name: clean_(a.name, 20), start: time_(a.start), from: time_(a.from), to: time_(a.to), place: clean_(a.place, 12) };
+  var bad = function (m) { return json_({ ok: false, error: m }); };
+  if (s.id && !/^[a-z0-9]{2,30}$/.test(s.id)) return bad('예배 번호(id)가 올바르지 않아요');
+  if (!s.name) return bad('예배 이름을 적어 주세요');
+  if (a.date) {
+    s.date = realDate_(a.date);
+    if (!s.date) return bad('날짜가 올바르지 않아요');
+  } else {
+    s.dow = [0, 1, 2, 3, 4, 5, 6].filter(function (d) { return (a.dow || []).indexOf(d) > -1; });
+    if (!s.dow.length) return bad('요일을 골라 주세요');
+    if (a.rest) {
+      s.rest = true; s.restFrom = realDate_(a.restFrom); s.restTo = realDate_(a.restTo);
+      if ((a.restFrom && !s.restFrom) || (a.restTo && !s.restTo)) return bad('쉬는 날짜가 올바르지 않아요');
+      if (s.restFrom && s.restTo && s.restTo < s.restFrom) return bad('쉬는 마지막 날이 첫날보다 빨라요');
+    }
+  }
+  if (!s.start || !s.from || !s.to) return bad('시각을 모두 골라 주세요');
+  var A = toMin_(s.from), T = toMin_(s.start), Z = toMin_(s.to);
+  if (T < A) T += 1440;
+  if (Z <= A) Z += 1440;
+  if (T >= Z || Z - A > 720) return bad('출석 받는 시간 안에 시작 시각이 들어가야 해요(최대 12시간)');
+
+  var sh = servicesSheet_(), rows = serviceRows_(sh), at = -1;
+  for (var i = 0; i < rows.length; i++) {
+    if (s.id && plain_(rows[i][0]) === s.id) { at = i; continue; }
+    var o = serviceFromRow_(rows[i]);
+    if (o && o.name === plain_(s.name) && (o.date || '') === (s.date || '')) return bad('같은 이름의 예배가 이미 있어요');
+  }
+  if (!s.id) s.id = 's' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  var r = at > -1 ? at + 2 : sh.getLastRow() + 1;
+  sh.getRange(r, 1, 1, SERVICE_HEADERS.length).setNumberFormat('@').setValues([serviceToRow_(s)]);
+  return json_({ ok: true, id: s.id, services: servicesChanged_() });
+}
+
+function serviceDelete_(b) {
+  if (pinLock_(devOf_(b))) return json_({ ok: false, error: '잠시 뒤 다시 시도해 주세요' });
+  if (pinRole_(b.pin, b) !== 'pastor') return json_({ ok: false, error: '목회자 PIN이 필요합니다' });
+  var id = String(b.id || ''), sh = servicesSheet_(), rows = serviceRows_(sh);
+  if (rows.length < 2) return json_({ ok: false, error: '예배가 하나는 있어야 해요' });
+  for (var i = rows.length - 1; i >= 0; i--) if (plain_(rows[i][0]) === id) sh.deleteRow(i + 2);
+  return json_({ ok: true, services: servicesChanged_() });
 }
