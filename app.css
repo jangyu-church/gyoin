@@ -78,6 +78,7 @@ h1,h2,p{margin:0}
 .disc{position:absolute;pointer-events:none}
 .hero .disc{width:20rem;height:20rem;right:-8rem;top:-5.75rem}
 .hello{position:relative;max-width:11.5rem;font-size:1.0625rem;line-height:1.45;color:var(--hero-dim)}
+.hello #helloWho{white-space:nowrap}.hello #helloWho.two{white-space:normal}.hello .paren{font-size:.8em;font-weight:600;color:var(--hero-dim)}
 .hello b{display:block;font-size:1.375rem;font-weight:700;color:#fff;line-height:1.3;margin-bottom:.25rem}
 #helloMsg{display:block;white-space:nowrap}#nxName,#nxWhen,#nxMore{white-space:nowrap}
 #helloMsg.two,#nxName.two,#nxWhen.two,#nxMore.two,.tx .two{white-space:normal!important}
@@ -394,6 +395,7 @@ main{padding-bottom:calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom))}
   :root:not([data-size]) .hello{max-width:min(13.5rem,calc(100vw - 11rem));font-size:1rem}
   :root[data-size] .hero .disc{width:272px;height:272px;right:-120px;top:-64px}:root[data-size=xl] .hero .disc{right:-140px;top:-58px}
   :root[data-size] .hello{max-width:calc(100vw - 165px)}
+  :root[data-size=l] #helloWho{max-width:calc(100vw - 178px)}
   /* 글자를 크게 해 둔 폰: 남은 날짜를 설명 아래로 내려 제목 자리를 넓힘 */
   :root[data-size] .tile{flex-wrap:wrap}
   :root[data-size] .tile .go{display:none}

@@ -24,7 +24,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <!-- 화면을 고쳐 올릴 때는 아래 세 곳의 ?v= 숫자만 같이 올리면 됩니다 (sw.js 등은 이 숫자를 따라갑니다) -->
-<link rel="stylesheet" href="app.css?v=11">
+<link rel="stylesheet" href="app.css?v=12">
 </head>
 <body>
 
@@ -127,7 +127,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
     <div class="hero">
       <div class="wrap">
         <svg class="disc" aria-hidden="true"><use href="#logo"/></svg>
-        <p class="hello"><b><span id="helloName"></span><span id="helloTitle"> 성도님</span></b><span id="helloMsg"></span></p>
+        <p class="hello"><b id="helloWho"><span id="helloName"></span><span id="helloTitle"> 성도님</span> <span id="helloDuty" class="nb paren" hidden></span></b><span id="helloMsg"></span></p>
         <div class="next">
           <span class="next-l" id="nxLabel">다음 예배</span>
           <strong class="next-t" id="nxName"></strong>
@@ -471,7 +471,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
 
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="config.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="config.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

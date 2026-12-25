@@ -400,7 +400,9 @@
   }
   function renderHome() {
     $('helloName').textContent = profile.name;
-    $('helloTitle').textContent = profile.mokjang === '교역자' ? ' 님' : ' 성도님';
+    const duty = dutyOf(profile);                       // 내 정보에서 고른 직분을 이름 뒤 괄호에
+    $('helloTitle').textContent = duty ? ' 님' : ' 성도님';
+    $('helloDuty').textContent = duty ? '(' + duty + ')' : ''; $('helloDuty').hidden = !duty;
     $('helloMsg').textContent = kst().dow === 0
       ? (CFG.GREETING_SUNDAY || '오늘도 은혜로운 예배 되세요!')
       : (CFG.GREETING_WEEKDAY || '오늘도 주님 안에서 평안하세요.');
@@ -412,14 +414,14 @@
     fitText();
   }
   // 앱 제목·설명·인사말이 두 줄로 밀리지 않게: 칸보다 길면 글자를 조금 줄임 (그래도 넘치면 …)
-  const FIT = '.tile .nm,.tile .ds,.row .nm,.row .ds,#helloMsg,#nxName,#nxWhen,#nxMore,#meTitle';
+  const FIT = '.tile .nm,.tile .ds,.row .nm,.row .ds,#helloMsg,#nxName,#nxWhen,#nxMore,#meTitle,#helloWho';
   function fitText(sel) {
     const l = [...document.querySelectorAll(typeof sel === 'string' ? sel : FIT)];
     l.forEach(e => { e.style.fontSize = ''; e.classList.remove('two'); });
     l.map(e => { const box = e.id === 'helloMsg' ? e.parentNode : e; return [e, box.clientWidth, e.scrollWidth, parseFloat(getComputedStyle(e).fontSize)]; }).forEach(([e, w, need, fs]) => {
       if (!w || need <= w) return;
       if (e.id === 'helloMsg' && need > w * 1.16) return e.classList.add('two');      // 인사말이 아주 길거나 글자를 크게 해 둔 경우만 두 줄
-      const k = Math.floor(w / need * 98) / 100, min = e.id === 'meTitle' ? .7 : e.id !== 'nxName' ? .78 : innerWidth >= 960 ? .36 : .5;
+      const k = Math.floor(w / need * 98) / 100, min = e.id === 'meTitle' || e.id === 'helloWho' ? .7 : e.id !== 'nxName' ? .78 : innerWidth >= 960 ? .36 : .5;
       e.style.fontSize = Math.max(min, k) * fs + 'px';
       if (k < min && (getSize() !== 'm' || e.id)) { e.style.fontSize = ''; e.classList.add('two'); }       // 글자를 크게 해 둔 폰은 자르지 말고 두 줄로
     });
@@ -551,7 +553,7 @@
     if (!profile) return;
     const ini = (profile.name || '?').trim().charAt(0);
     $('photoThumb').innerHTML = photoHtml(ini); $('btnProfile').innerHTML = photoHtml(ini);
-    const staff = profile.mokjang === '교역자', duty = profile.duty || (staff ? '교역자' : '');
+    const staff = profile.mokjang === '교역자', duty = dutyOf(profile);
     // 이름 님 (직분). 직분을 고르지 않은 분은 이름 성도 (목장)
     $('meTitle').innerHTML = '<span class="nb">' + esc(profile.name) + (duty ? ' 님' : ' 성도') + '</span> <span class="nb paren">(' + esc(duty || profile.mokjang) + ')</span>';
     $('meSub').textContent = profile.mokjang; $('meSub').hidden = !duty || staff;
@@ -1092,6 +1094,7 @@
     $('obPending').hidden = !(mode === 'first' && pendingCheckin);
     obMsg(''); obShow(1);
   }
+  const dutyOf = p => p.duty || (p.mokjang === '교역자' ? '교역자' : '');
   function saveProfile(p) { if (p.duty === undefined && profile && profile.duty && normName(p.name) === normName(profile.name)) p.duty = profile.duty; profile = p; store.set('jjc_profile', profile); }
   function startMain() { showMain(); $('installSlot').appendChild($('installBar')); $('verifyBand').hidden = true; window.scrollTo(0, 0); }
   async function obVerify(e) {
