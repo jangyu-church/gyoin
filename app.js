@@ -125,7 +125,12 @@
     showInstallBar();
     flushQueue();
     refreshSheetApps();
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=' + V).catch(() => {});
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js?v=' + V).catch(() => {});
+      const fill = () => { if (navigator.onLine && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('fill'); };   // 저장본이 빠졌으면 다시 채움
+      setTimeout(fill, 4000);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fill(); });
+    }
   }
 
   function showMain() {

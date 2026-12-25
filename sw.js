@@ -7,18 +7,21 @@ const SHELL = [
   'apps.json', 'manifest.json', 'vendor/html5-qrcode.min.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];
 
-self.addEventListener('install', e => {
-  e.waitUntil((async () => {
-    const c = await caches.open(CACHE);
-    await c.addAll(SHELL.map(u => new Request(u, { cache: 'no-cache' })));
-    try {                                                                       // 앱 그림도 미리 받아 둠 (못 받아도 괜찮음)
-      const d = await (await c.match('apps.json')).json();
-      const pics = d.sections.concat(d.staff).flatMap(s => s.items).map(a => a.img).filter(Boolean);
-      await Promise.all(pics.map(u => c.add(u).catch(() => {})));
-    } catch (x) {}
-    await self.skipWaiting();
-  })());
-});
+// 빠진 파일만 받아 저장본을 채웁니다. 앱 그림은 못 받아도 괜찮습니다.
+async function fill() {
+  const c = await caches.open(CACHE);
+  const need = async list => (await Promise.all(list.map(async u => (await c.match(u)) ? '' : u))).filter(Boolean);
+  await c.addAll((await need(SHELL)).map(u => new Request(u, { cache: 'no-cache' })));
+  try {
+    const d = await (await c.match('apps.json')).json();
+    const pics = d.sections.concat(d.staff).flatMap(s => s.items).map(a => a.img).filter(Boolean);
+    await Promise.all((await need(pics)).map(u => c.add(u).catch(() => {})));
+  } catch (x) {}
+}
+self.addEventListener('install', e => { e.waitUntil(fill().then(() => self.skipWaiting())); });
+// 예전 교인앱(jjc-app/gyoin)의 서비스 워커는 새로 켜질 때 같은 주소의 저장본을 모두 지웁니다.
+// 그래서 새 앱을 열 때마다 빠진 것이 있는지 보고 다시 채웁니다(app.js 가 'fill' 을 보냄).
+self.addEventListener('message', e => { if (e.data === 'fill') e.waitUntil(fill().catch(() => {})); });
 
 // 같은 주소(github.io)에 교회의 다른 앱들도 있으므로, 이 앱이 만든 저장본만 지웁니다.
 self.addEventListener('activate', e => {
