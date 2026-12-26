@@ -114,6 +114,12 @@ h1,h2,p{margin:0}
 .band-n button{flex:none;border:0;border-radius:.75rem;min-height:2.75rem;padding:0 1rem;background:var(--notice-ink);color:var(--notice-bg);font-weight:700}
 .band-n .bx{background:none;color:inherit;padding:0;width:2.5rem;display:grid;place-items:center}
 .band-n .bx .i{width:1.25rem;height:1.25rem}
+/* 이번 주 교회 일정 · 예배 쉼·변경 안내 (목회일정 앱에서 고른 것) */
+.plan-n{word-break:keep-all}
+.wkc ul{list-style:none;margin:0;padding:.25rem 1rem;border-radius:var(--r);background:var(--field)}
+.wkc li{display:flex;align-items:center;gap:.875rem;padding:.75rem 0}.wkc li+li{border-top:1px solid var(--line)}
+.wkc .wd{flex:none;width:2.75rem;text-align:center;line-height:1.15;color:var(--brand)}.wkc .wd b{display:block;font-size:1.375rem;font-weight:800;font-variant-numeric:tabular-nums}.wkc .wd i{font-style:normal;font-size:.875rem;font-weight:600}
+.wkc .tx{flex:1;min-width:0;word-break:keep-all}.wkc .tx b{display:block;font-size:1.0625rem;font-weight:700}.wkc .tx small{display:block;color:var(--muted);font-size:.9375rem;margin-top:.125rem}
 
 /* ---------- 앱 타일 ---------- */
 /* 묶음 색 (PC에서 앱 그림 뒤에 깔리는 판 --pn, 작은 글자 --pt) */

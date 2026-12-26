@@ -95,13 +95,18 @@
     const m = hm(t) % 1440, h = Math.floor(m / 60), w = h < 1 || h >= 22 ? '밤' : h < 6 ? '새벽' : h < 12 ? '오전' : h < 18 ? '오후' : '저녁';
     return w + ' ' + (h % 12 || 12) + ':' + String(m % 60).padStart(2, '0');
   }
+  /* 목회일정 앱(plan)에서 교인에게 보이기로 고른 것. a: 이번 주 일정, c: 예배·모임 쉼·변경.
+     출석 구분(serviceAt)은 건드리지 않고 첫 화면 안내에만 씀 */
+  const okPlan = p => { const l = (v, f) => (Array.isArray(v) ? v : []).filter(x => x && typeof x.n === 'string' && x.n && DAY.test(x.d || '') && f(x)).slice(0, 60); p = p && typeof p === 'object' ? p : {}; return { a: l(p.a, () => 1), c: l(p.c, x => DAY.test(x.u || '') && (x.k === '쉼' || x.k === '변경')) }; };
+  let PLAN = okPlan(CFG.PLAN_URL ? store.get('jjc_plan', null) : null);
+  const planRest = (s, date) => !s.date && PLAN.c.some(x => x.k === '쉼' && Array.isArray(x.s) && x.s.includes(s.id) && date >= x.d && date <= x.u);
   // 지금 출석할 수 있는 예배, 없으면 다음 예배. quiet(날마다 있는 새벽기도회 등)는 출석은 받되 첫 화면에는 안내하지 않음
   function nextService() {
     const t = kst(), cur = serviceAt();
-    if (cur && !cur.quiet) return { now: true, s: cur };
+    if (cur && !cur.quiet && !planRest(cur, t.date)) return { now: true, s: cur };
     for (let i = 0; i < 15; i++) {
       const k = dayOff(i);
-      const s = onDay(k).filter(x => !x.quiet && (i || hm(x.start) > t.min)).sort((a, b) => hm(a.start) - hm(b.start) || !!b.date - !!a.date)[0];
+      const s = onDay(k).filter(x => !x.quiet && !planRest(x, k.date) && (i || hm(x.start) > t.min)).sort((a, b) => hm(a.start) - hm(b.start) || !!b.date - !!a.date)[0];
       if (s) return { now: false, s, day: i === 0 ? '오늘' : i === 1 ? '내일' : i > 6 ? koDate(k.date) : DOWS[k.dow] };
     }
     return null;
@@ -180,7 +185,7 @@
     if (profile) silentVerify();
     showInstallBar();
     flushQueue();
-    refreshSheetApps();
+    refreshSheetApps(); refreshPlan();
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js?v=' + V).catch(() => {});
       const fill = () => { if (navigator.onLine && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('fill'); };   // 저장본이 빠졌으면 다시 채움
@@ -286,6 +291,38 @@
   const isNetErr = e => !!e && (e.name === 'AbortError' || e instanceof TypeError || e instanceof SyntaxError);
   const netMsg = e => isNetErr(e) ? '서버가 잠시 느려요. 조금 뒤 다시 불러오기를 눌러 주세요.' : ((e && e.message) || '실패');
   async function sheetGet(payload) { return gasGet(payload); }
+  // 목회일정 앱에서 고른 일정을 받아 첫 화면에 반영. 실패하면 저장해 둔 것을 그대로 씀
+  let planAt = 0;
+  async function refreshPlan() {
+    if (!CFG.PLAN_URL) return;
+    planAt = Date.now();
+    try {
+      const d = await gasFetch(CFG.PLAN_URL + '?action=public', {}, 12000);
+      if (!d || !d.ok || !Array.isArray(d.a)) return;
+      const p = okPlan(d); if (JSON.stringify(p) === JSON.stringify(PLAN)) return;
+      PLAN = p; store.set('jjc_plan', p);
+      if (profile && !$('main').hidden) { renderNext(); renderPlan(); }
+    } catch (e) {}
+  }
+  const dayName = d => koDate(d) + '(' + '일월화수목금토'[new Date(d + 'T00:00:00Z').getUTCDay()] + ')';
+  const planId = x => x.d + x.k + x.n;
+  function renderPlan() {
+    const t = kst().date, to = dayOff(6).date, soon = dayOff(7).date, hid = store.get('jjc_plan_x', []);
+    // 쉼·변경 안내: 7일 전부터 끝나는 날까지. 닫으면 이 폰에서는 다시 나오지 않음
+    $('svcNote').innerHTML = PLAN.c.filter(x => x.d <= soon && x.u >= t && !hid.includes(planId(x))).map(x => {
+      const names = (Array.isArray(x.s) ? x.s : []).map(id => (services().find(s => s.id === id) || {}).name).filter(Boolean).join(' · ') || x.n;
+      const span = x.u > x.d ? (x.d > t ? dayName(x.d) + '부터 ' : '') + dayName(x.u) + '까지' : (x.d === t ? '오늘 ' : '') + dayName(x.d);
+      const sub = [x.m, x.k === '변경' ? [HM.test(x.t || '') ? clock(x.t) : '', x.p].filter(Boolean).join(' · ') : ''].filter(Boolean).join(' · ');
+      return '<div class="band-n plan-n"><span><b>' + esc(x.k === '쉼' ? names + ' 쉽니다' : x.n) + '</b>' + esc(span) + (sub ? '<br>' + esc(sub) : '') + '</span><button class="bx" type="button" data-planx="' + esc(planId(x)) + '" aria-label="이 안내 닫기">' + svg('x') + '</button></div>';
+    }).join('');
+    const l = PLAN.a.filter(x => x.d <= to && (x.e || x.d) >= t);
+    $('weekSec').hidden = !l.length;
+    $('weekList').innerHTML = l.map(x => {
+      const now = x.d < t ? t : x.d, w = [x.d === t ? '오늘' : '', HM.test(x.t || '') ? clock(x.t) : '', x.e && x.e > x.d ? dayName(x.e) + '까지' : '', x.p].filter(Boolean).join(' · ');
+      return '<li><span class="wd" aria-label="' + esc(dayName(now)) + '"><b>' + +now.slice(8) + '</b><i>' + '일월화수목금토'[new Date(now + 'T00:00:00Z').getUTCDay()] + '</i></span><span class="tx"><b>' + esc(x.n) + '</b>' + (w ? '<small>' + esc(w) + '</small>' : '') + '</span></li>';
+    }).join('');
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-planx]'); if (!b) return; const now = PLAN.c.map(planId); store.set('jjc_plan_x', store.get('jjc_plan_x', []).filter(k => now.includes(k)).concat(b.dataset.planx)); renderPlan(); });
   // 시트에 올라온 앱 줄을 받아 홈에 반영. 실패하거나 예전 Code.gs면 조용히 넘어가고 apps.json(+저장해 둔 목록)만 보여 줍니다.
   let sheetAt = 0;
   async function refreshSheetApps(force) {
@@ -406,7 +443,7 @@
     $('helloMsg').textContent = kst().dow === 0
       ? (CFG.GREETING_SUNDAY || '오늘도 은혜로운 예배 되세요!')
       : (CFG.GREETING_WEEKDAY || '오늘도 주님 안에서 평안하세요.');
-    renderCard(); renderNext(); renderAtt();
+    renderCard(); renderNext(); renderAtt(); renderPlan();
     const pn = $('pendingNote');
     pn.hidden = !queue.length;
     pn.textContent = queue.length ? '보관한 출석 ' + queue.length + '건은 자동으로 다시 보냅니다' : '';
@@ -449,7 +486,7 @@
   const tickHome = () => { if (profile && !$('main').hidden) { renderNext(); renderAtt(); } };
   setInterval(tickHome, 30000);
   // 앱을 켜 둔 채로 다시 볼 때: 10분이 지났으면 앱 목록과 예배 시간도 새로 받음
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; tickHome(); if (sheetAt && Date.now() - sheetAt > 6e5) refreshSheetApps(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; tickHome(); if (sheetAt && Date.now() - sheetAt > 6e5) refreshSheetApps(); if (Date.now() - planAt > 6e5) refreshPlan(); });
 
   /* ---------- 사역자 탭 ---------- */
   // 권한: 'staff'(사역자) 또는 'pastor'(목회자 — 사역자용도 모두 보임). 앱을 닫으면 다시 잠깁니다.
