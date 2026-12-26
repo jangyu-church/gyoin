@@ -236,6 +236,10 @@ details p{padding:0 0 .75rem;font-size:1.0625rem}
   function pick(k){D.querySelectorAll('.pick button').forEach(function(b){var on=b.dataset.ph===k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('ph-and').hidden=k!=='and';$('ph-ios').hidden=k!=='ios'}
   D.querySelectorAll('.pick button').forEach(function(b){b.onclick=function(){pick(b.dataset.ph)}});
   pick(/iphone|ipad|ipod/i.test(ua)?'ios':'and');
+  // 주소 끝에 #qr 처럼 붙여 연 경우: 화면이 다 자리 잡은 뒤에도 그 자리에 오게 (그 사이 손으로 움직였으면 그대로 둠)
+  var moved=false,go=function(){var t=location.hash.length>1&&$(location.hash.slice(1));if(t&&!moved)t.scrollIntoView({behavior:'instant'})};
+  ['touchstart','wheel','keydown'].forEach(function(n){addEventListener(n,function(){moved=true},{passive:true})});
+  go();addEventListener('load',function(){go();if(D.fonts)D.fonts.ready.then(go)});
   // 앱에서 왔으면 보던 자리로 돌아감
   $('back').onclick=function(e){if(D.referrer.split(/[?#]/)[0]===new URL('./',location.href).href&&history.length>1&&!location.hash){e.preventDefault();history.back()}};
   // 카카오톡 등으로 보내기
