@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>장유중앙교회 교인앱 사용법</title>
+<meta name="description" content="설치, 등록, QR 출석, 교인 카드까지 그림으로 쉽게 보는 교인앱 사용법">
+<meta property="og:title" content="장유중앙교회 교인앱 사용법">
+<meta property="og:description" content="설치부터 QR 출석까지, 그림으로 쉽게 봅니다">
+<meta property="og:image" content="https://jangyu-church.github.io/gyoin/icons/icon-512.png">
+<meta name="theme-color" content="#6A0A60">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icons/icon-192.png">
+<script>
+/* 앱에서 고른 화면 밝기 · 색 · 글자 크기를 그대로 따라갑니다 */
+try{(function(d,s){var g=function(k){var v=s.getItem(k);return v?v.replace(/"/g,''):v},t=g('jjc_theme'),c=g('jjc_color'),z=g('jjc_size');
+if(t==='light'||t==='dark')d.setAttribute('data-theme',t);
+if(c==='lamp'||c==='sky'||c==='forest'||c==='sunset')d.setAttribute('data-color',c);
+if(z==='l'||z==='xl')d.setAttribute('data-size',z);s.setItem('jjc_help_seen','1')})(document.documentElement,localStorage)}catch(e){}
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="app.css">
+<style>
+html{scroll-behavior:smooth;scroll-padding-top:calc(4.25rem + env(safe-area-inset-top))}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.wrap{max-width:34rem}
+.bar{position:sticky;top:0;z-index:20;background:var(--hero);color:#fff;padding-top:env(safe-area-inset-top)}
+.bar .wrap{display:flex;align-items:center;justify-content:space-between;height:3.5rem}
+.bar a{display:flex;align-items:center;gap:.25rem;height:2.75rem;color:#fff;font-weight:700;text-decoration:none;white-space:nowrap}
+.bar a.toc-go{padding:0 1rem;height:2.5rem;border-radius:99px;background:rgba(255,255,255,.94);color:#231021}
+.bar .i{margin-left:-.375rem}
+.top-h{position:relative;overflow:hidden;background:var(--banner,var(--hero));color:#fff}
+.top-h .wrap{position:relative;padding-top:2.25rem;padding-bottom:2.5rem}
+.top-h .disc{width:15rem;height:15rem;right:-6.5rem;top:-5rem}
+.top-h h1{font-size:2.25rem;line-height:1.2;font-weight:800;letter-spacing:-.03em}
+.top-h p{margin-top:.625rem;color:var(--hero-dim);max-width:11rem;font-size:1.125rem}.top-h span{display:inline-block;white-space:nowrap}
+.toc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:1.5rem}
+.toc a{display:flex;align-items:center;gap:.5rem;min-height:3.25rem;padding:.375rem .625rem;border-radius:var(--r-s);background:var(--field);text-decoration:none;font-weight:700;font-size:1rem;white-space:nowrap;letter-spacing:-.03em}
+.toc a:active{background:var(--press)}
+.toc i,h2 i{flex:none;font-style:normal;display:grid;place-items:center;border-radius:.5rem;background:var(--brand);color:var(--brand-ink);font-weight:800}
+.toc i{width:1.625rem;height:1.625rem;font-size:.9375rem}
+main{padding-bottom:0}
+main section{padding:3rem 0 0}
+h2{display:flex;align-items:center;gap:.625rem;font-size:1.625rem;font-weight:800;letter-spacing:-.03em;line-height:1.25}
+h2 i{width:2.25rem;height:2.25rem;font-size:1.25rem;border-radius:.6875rem}
+h3{margin:1.5rem 0 0;font-size:1.25rem}
+.lead{margin-top:.625rem;font-size:1.125rem;color:var(--muted)}.lead b{color:var(--ink)}
+.step{margin-top:1.75rem}
+figure{margin:0}
+figure img{display:block;width:100%;max-width:21rem;height:auto;margin:0 auto;border:1px solid var(--line);border-radius:1.25rem;background:#fff}
+figcaption{margin-top:.375rem;text-align:center;font-size:.9375rem;color:var(--muted)}
+ol{list-style:none;margin:1rem 0 0;padding:0}
+ol li{display:flex;gap:.75rem;padding:.4375rem 0;font-size:1.125rem;line-height:1.5}
+ol li>div{flex:1;min-width:0}
+.lead{text-wrap:balance}ol li>div,.tip,details p{text-wrap:pretty}
+.n{flex:none;width:1.75rem;height:1.75rem;border-radius:50%;background:#D93A24;color:#fff;font:800 1.0625rem/1.75rem var(--font);text-align:center}
+.k{padding:.125rem .375rem;-webkit-box-decoration-break:clone;box-decoration-break:clone;border-radius:.4375rem;background:var(--tint);color:var(--brand-deep)}
+.tip{margin-top:1.25rem;padding:.875rem 1rem;border-radius:var(--r-s);background:var(--notice-bg);color:var(--notice-ink);font-size:1.0625rem}
+.tip+.tip{margin-top:.625rem}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:.25rem;margin-top:1.25rem;padding:.25rem;border-radius:var(--r-s);background:var(--soft)}
+.pick button{min-height:3rem;border:0;border-radius:.6875rem;background:none;color:var(--muted);font-weight:700;font-size:1.125rem}
+.pick .on{background:var(--brand);color:var(--brand-ink)}
+.js .ph h3{display:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-top:1.75rem}
+.qa{margin-top:1.25rem;border-top:1px solid var(--line)}
+details{border-bottom:1px solid var(--line)}
+summary{display:flex;align-items:center;gap:.75rem;min-height:3.75rem;padding:.625rem 0;font-weight:700;font-size:1.125rem;line-height:1.4;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:.625rem;height:.625rem;margin:0 .375rem 0 auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-.125rem) rotate(45deg)}
+details[open] summary::after{transform:translateY(.125rem) rotate(225deg)}
+details p{padding:0 0 .75rem;font-size:1.0625rem}
+.end{margin:3rem 0 calc(3rem + env(safe-area-inset-bottom));padding:1.5rem 1.25rem;border-radius:var(--r);background:var(--field);text-align:center}
+.end p{margin-bottom:1rem}.end .btn{width:100%;min-height:3.5rem;font-size:1.125rem}.end .btn+.btn{margin-top:.5rem}
+.end .btn.w{background:var(--card);border:1.5px solid var(--line)}
+@media (max-width:359px){.toc{grid-template-columns:1fr}}
+@media (max-width:439px){:root[data-size] .toc{grid-template-columns:1fr}}
+@media (min-width:760px){
+  .wrap{max-width:52rem}
+  .top-h .wrap{padding-top:3rem;padding-bottom:3rem}.top-h h1{font-size:3rem}.top-h p{max-width:none}
+  .top-h .disc{width:24rem;height:24rem;right:-6rem;top:-9rem}
+  .toc{grid-template-columns:repeat(5,minmax(0,1fr))}.toc a{flex-direction:column;justify-content:center;gap:.375rem;padding:.875rem .25rem}
+  main section{padding-top:4rem}
+  .step{display:grid;grid-template-columns:19rem minmax(0,1fr);gap:2rem;align-items:center}.step ol{margin:0}
+  .two{max-width:38rem}
+  .end .btn{width:auto;min-width:14rem}.end .btn+.btn{margin:0 0 0 .5rem}
+}
+@media print{
+  :root{font-size:11pt}
+  .bar,.pick,.end,.toc{display:none!important}.ph[hidden]{display:block!important}.js .ph h3{display:block}
+  .wrap{max-width:none}.step,.two,.tip,.lead,details{break-inside:avoid}h2,h3,.lead{break-after:avoid}#qr,#me,#card,#size,#faq{break-before:page}
+  .step{display:grid;grid-template-columns:6.5cm minmax(0,1fr);gap:.6cm;align-items:center;margin-top:.5cm}.step ol{margin:0}
+  figure img{max-height:11cm;width:auto;max-width:100%}.two{max-width:12cm}
+  main section{padding-top:.9cm}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="lgClip"><circle cx="256" cy="256" r="196"/></clipPath>
+    <symbol id="logo" viewBox="60 60 392 392">
+      <circle cx="256" cy="256" r="196" fill="var(--sun)"/>
+      <g clip-path="url(#lgClip)">
+        <path d="M40 238H275V470H40z" fill="#fff"/>
+        <path d="M40 259H233L70 454H40z" fill="var(--wedge)"/>
+        <path d="M275 238V270L256 292V470H82z" fill="var(--wedge)"/>
+      </g>
+    </symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.500 5-7 7 7 7"/></symbol>
+  </defs>
+</svg>
+
+<div class="bar"><div class="wrap"><a id="back" href="./"><svg class="i"><use href="#i-back"/></svg>교인앱으로</a><a class="toc-go" href="#toc">차례 보기</a></div></div>
+<header class="top-h"><div class="wrap">
+  <svg class="disc" aria-hidden="true"><use href="#logo"/></svg>
+  <h1>앱 사용법</h1>
+  <p><span>그림의 빨간 번호를</span> <span>차례대로 따라 하세요</span></p>
+</div></header>
+
+<main class="wrap" id="toc">
+    <nav class="toc" aria-label="차례"><a href="#install"><i>1</i>홈 화면에 설치</a><a href="#join"><i>2</i>처음 등록</a><a href="#home"><i>3</i>첫 화면 보기</a><a href="#qr"><i>4</i>QR 출석</a><a href="#family"><i>5</i>가족과 함께 출석</a><a href="#me"><i>6</i>내 사진과 직분</a><a href="#card"><i>7</i>교인 카드</a><a href="#size"><i>8</i>글자 크게 보기</a><a href="#apps"><i>9</i>교회 앱 열기</a><a href="#faq"><i>10</i>자주 묻는 질문</a></nav>
+
+    <section id="install">
+      <h2><i>1</i>홈 화면에 설치</h2>
+      <p class="lead">한 번만 설치하면, 다음부터는 폰 첫 화면의 교회 그림만 누르면 열립니다. <b>등록보다 설치를 먼저</b> 해 주세요.</p>
+      <div class="pick" role="group" aria-label="내 폰 고르기"><button type="button" data-ph="and">갤럭시</button><button type="button" data-ph="ios">아이폰</button></div>
+      <div class="ph" id="ph-and">
+        <h3>갤럭시 (안드로이드 폰)</h3>
+      <div class="step"><figure><img src="icons/help/kakao.webp" width="720" height="598" loading="lazy" alt="카카오톡 안에서 보이는 설치 안내 창. 크롬으로 열기 단추에 1번 표시"></figure><ol><li class="p"><div><b>카카오톡에서 주소를 눌러 들어오셨다면</b> 먼저 크롬으로 옮겨야 합니다.</div></li><li><i class="n">1</i><div>화면의 파란 띠에서 <b class="k">열기</b>를 누르고, 이 창이 나오면 <b class="k">크롬으로 열기</b>를 누릅니다.</div></li></ol></div>
+      <div class="step"><figure><img src="icons/help/band.webp" width="720" height="388" loading="lazy" alt="홈 화면에 설치 띠. 설치 단추에 1번 표시"></figure><ol><li><i class="n">1</i><div>크롬에서 앱이 열리면 파란 띠의 <b class="k">설치</b>를 누릅니다.</div></li><li class="p"><div>띠가 안 보이면 아래쪽 [내 정보]의 <span class="nb">‘홈 화면에 설치’를</span> 보세요.</div></li></ol></div>
+      <div class="step"><figure><img src="icons/help/m-install.webp" width="720" height="500" loading="lazy" alt="폰이 물어보는 앱 설치 창. 설치 글자에 2번 표시"><figcaption>폰마다 모양이 조금 다를 수 있어요</figcaption></figure><ol><li><i class="n">2</i><div>폰이 “설치할까요?” 하고 물으면 <b class="k">설치</b>를 누릅니다.</div></li></ol></div>
+      <div class="step"><figure><img src="icons/help/m-home.webp" width="720" height="472" loading="lazy" alt="폰 첫 화면에 생긴 장유중앙교회 그림"></figure><ol><li class="p"><div>폰 첫 화면에 <b>장유중앙교회</b> 그림이 생기면 끝! 이제 이 그림을 눌러 여세요.</div></li></ol></div>
+      <p class="tip"><b>삼성 인터넷으로 여셨다면</b> 아래쪽 <span class="nb">메뉴(≡)</span> → 현재 페이지 추가 → 홈 화면 → 추가 차례로 누르세요.</p>
+      </div>
+      <div class="ph" id="ph-ios">
+        <h3>아이폰</h3>
+      <p class="tip"><b>카카오톡에서 주소를 눌러 들어오셨다면</b> 화면의 공유 · 더보기 단추를 눌러 <b>Safari로 열기</b>를 먼저 해 주세요.</p>
+      <div class="step"><figure><img src="icons/help/m-ios-share.webp" width="720" height="600" loading="lazy" alt="사파리의 공유 단추와 점 세 개 단추에 1번 표시"><figcaption>폰마다 모양이 조금 다를 수 있어요</figcaption></figure><ol><li><i class="n">1</i><div>사파리에서 <b class="k">공유</b> 단추(네모에서 화살표가 위로 나온 그림)를 누릅니다.</div></li><li class="p"><div>공유 단추가 안 보이면 <b class="k">점 세 개</b>를 누른 뒤 <b class="k">공유</b>를 누릅니다.</div></li></ol></div>
+      <div class="step"><figure><img src="icons/help/m-ios-add.webp" width="720" height="624" loading="lazy" alt="공유 목록에서 홈 화면에 추가에 2번 표시"></figure><ol><li><i class="n">2</i><div>목록을 위로 밀어 올려 <b class="k">홈 화면에 추가</b>를 누릅니다.</div></li><li><i class="n">3</i><div>오른쪽 위의 <b class="k">추가</b>를 누릅니다.</div></li></ol></div>
+      <div class="step"><figure><img src="icons/help/m-home.webp" width="720" height="472" loading="lazy" alt="폰 첫 화면에 생긴 장유중앙교회 그림"></figure><ol><li class="p"><div>폰 첫 화면에 <b>장유중앙교회</b> 그림이 생기면 끝! 이제 이 그림을 눌러 여세요.</div></li></ol></div>
+      <p class="tip">사파리에서 이미 등록하셨어도, 설치한 앱을 처음 열면 <b>한 번 더 등록</b>해야 합니다. 아이폰이 둘을 따로 기억하기 때문이에요.</p>
+      </div>
+    </section>
+
+    <section id="join">
+      <h2><i>2</i>처음 등록</h2>
+      <p class="lead">처음 한 번만 하면 됩니다. 다음부터는 바로 들어와요.</p>
+      <div class="step"><figure><img src="icons/help/reg1.webp" width="720" height="1388" loading="lazy" alt="처음 등록 화면. 성명 칸 1번, 휴대폰 뒤 4자리 칸 2번, 확인 단추 3번"></figure><ol><li><i class="n">1</i><div><b>성명</b>을 적습니다. 교회에 등록된 이름 그대로 적어 주세요.</div></li><li><i class="n">2</i><div><b>휴대폰 번호 뒤 4자리</b>를 적습니다. 예) <span class="nb">010-0000-<b>1234</b>라면</span> 1234</div></li><li><i class="n">3</i><div><b class="k">확인</b>을 누릅니다.</div></li></ol></div>
+      <div class="step"><figure><img src="icons/help/reg2.webp" width="720" height="628" loading="lazy" alt="반갑습니다 화면. 소속 고르기 1번, 시작하기 단추 2번"></figure><ol><li><i class="n">1</i><div><b>소속 목장</b>이 맞는지 보고, 다르면 눌러서 바꿉니다.</div></li><li><i class="n">2</i><div><b class="k">시작하기</b>를 누르면 등록 끝!</div></li></ol></div>
+      <p class="tip"><b>이름을 못 찾는다고 나오면</b> 이름과 번호를 다시 확인해 보세요. 번호가 바뀌었거나 아직 교적에 없는 분<span class="nb">(어린이, 새가족)은</span> 교역자에게 말씀해 주세요. 그 자리에서 등록해 드립니다.</p>
+    </section>
+
+    <section id="home">
+      <h2><i>3</i>첫 화면 보기</h2>
+      <p class="lead">앱을 열면 맨 처음 나오는 화면입니다.</p>
+      <div class="step"><figure><img src="icons/help/home.webp" width="720" height="1520" loading="lazy" alt="첫 화면. 1번부터 7번까지 번호 표시"></figure><ol><li><i class="n">1</i><div><b>내 이름</b>과 인사말</div></li><li><i class="n">2</i><div><b>다음 예배</b>의 이름, 시간, 장소</div></li><li><i class="n">3</i><div><b>QR 출석 체크</b> 예배 출석할 때 누릅니다.</div></li><li><i class="n">4</i><div><b>교인 카드</b> 내 카드를 봅니다.</div></li><li><i class="n">5</i><div><b>화면 설정</b> 글자 크기와 색을 바꿉니다.</div></li><li><i class="n">6</i><div><b>교회 앱들</b> 주보, 말씀, 유튜브 등. 아래로 밀면 더 있어요.</div></li><li><i class="n">7</i><div><b>아래 메뉴</b> 홈, QR 출석, <span class="nb">사역자·목자</span>, 내 정보</div></li></ol></div>
+      <p class="tip">특별한 예배나 행사가 있을 때는 2번 자리에 <b>며칠 남았는지</b>가 나옵니다. 알려 드릴 일정이 있으면 <b>이번 주 교회 일정</b>과 예배 변경 안내도 첫 화면에 보입니다.</p>
+      <p class="tip">‘<span class="nb">사역자·목자</span>’는 맡은 분만 쓰는 곳이라 비밀번호가 필요해요.</p>
+    </section>
+
+    <section id="qr">
+      <h2><i>4</i>QR 출석</h2>
+      <p class="lead">예배실에 붙은 QR 그림을 앱으로 비추면 출석이 됩니다.</p>
+      <div class="step"><figure><img src="icons/help/scan1.webp" width="720" height="844" loading="lazy" alt="첫 화면의 QR 출석 체크 단추에 1번 표시"></figure><ol><li><i class="n">1</i><div>첫 화면에서 <b class="k">QR 출석 체크</b>를 누릅니다. 아래 메뉴의 [QR 출석]을 눌러도 같아요.</div></li></ol></div>
+      <div class="step"><figure><img src="icons/help/m-camera.webp" width="720" height="600" loading="lazy" alt="폰이 카메라를 써도 되는지 묻는 창. 앱 사용 중에만 허용에 2번 표시"><figcaption>폰마다 모양이 조금 다를 수 있어요</figcaption></figure><ol><li><i class="n">2</i><div>처음 한 번, 카메라를 써도 되는지 폰이 묻습니다. <b class="k">앱 사용 중에만 허용</b>을 누르세요. 아이폰은 <b class="k">허용</b>입니다.</div></li></ol></div>
+      <div class="step"><figure><img src="icons/help/scan2.webp" width="720" height="918" loading="lazy" alt="카메라 화면의 네모 안에 예배 출석 QR이 들어온 모습. 3번 표시"></figure><ol><li><i class="n">3</i><div>예배실에 붙은 <b>QR 그림을 네모 안에</b> 맞춥니다. 단추를 누르지 않아도 저절로 찍힙니다.</div></li></ol></div>
+      <div class="step"><figure><img src="icons/help/done.webp" width="720" height="972" loading="lazy" alt="출석 완료 화면. 오늘의 모바일 주보 보기 단추에 4번 표시"></figure><ol><li class="p"><div><b>“출석 완료!”</b>가 나오면 끝났습니다.</div></li><li><i class="n">4</i><div>이어서 <b class="k">오늘의 모바일 주보</b>를 바로 볼 수 있어요.</div></li></ol></div>
+      <p class="tip">카메라가 안 열리면, 폰에 원래 있는 <b>카메라 앱</b>으로 QR을 비춘 다음 화면에 뜨는 주소를 눌러도 됩니다.</p>
+      <p class="tip">인터넷이 안 되는 곳에서 찍으면 ‘출석 보관 완료’라고 나옵니다. 인터넷이 되면 <b>저절로 보내지니</b> 다시 찍지 않으셔도 돼요.</p>
+    </section>
+
+    <section id="family">
+      <h2><i>5</i>가족과 함께 출석</h2>
+      <p class="lead">폰이 없는 부모님이나 아이도 내 폰으로 한 번에 출석할 수 있어요.</p>
+      <div class="step"><figure><img src="icons/help/fam1.webp" width="720" height="456" loading="lazy" alt="내 정보의 함께 출석할 가족 어르신. 이름 칸 1번, 뒤 4자리 칸 2번, 추가 단추 3번"></figure><ol><li class="p"><div>아래 메뉴의 <b class="k">내 정보</b>를 누르고 ‘함께 출석할 가족 · 어르신’을 찾습니다.</div></li><li><i class="n">1</i><div>가족의 <b>이름</b>을 적습니다.</div></li><li><i class="n">2</i><div>휴대폰 <b>뒤 4자리</b>를 적습니다. 번호가 없으면 비워 두세요.</div></li><li><i class="n">3</i><div><b class="k">추가</b>를 누릅니다. 한 번 넣어 두면 계속 남아 있어요.</div></li></ol></div>
+      <div class="step"><figure><img src="icons/help/fam2.webp" width="720" height="550" loading="lazy" alt="QR 출석 창 아래쪽의 함께 출석할 분 목록에 1번, 오늘만 함께 온 분 추가에 2번 표시"></figure><ol><li><i class="n">1</i><div>QR 출석 화면 아래쪽에서 오늘 <b>함께 온 가족에 체크</b>한 다음 QR을 찍습니다.</div></li><li><i class="n">2</i><div>오늘 하루만 같이 온 분은 <b>오늘만 함께 온 분 추가</b>를 누르고 적습니다.</div></li></ol></div>
+    </section>
+
+    <section id="me">
+      <h2><i>6</i>내 사진과 직분</h2>
+      <p class="lead">아래 메뉴의 [내 정보]에서 바꿉니다.</p>
+      <div class="step"><figure><img src="icons/help/me.webp" width="720" height="1272" loading="lazy" alt="내 정보 화면. 사진 찍기 고르기 1번, 교적부에서 불러오기 2번, 직분 3번, 저장 4번"></figure><ol><li><i class="n">1</i><div><b class="k">사진 찍기 · 고르기</b> 내 폰으로 찍거나, 있는 사진을 고릅니다.</div></li><li><i class="n">2</i><div><b class="k">교적부에서 불러오기</b> 교회에 있는 내 사진을 가져옵니다.</div></li><li><i class="n">3</i><div><b>직분</b>을 고르면 이름 뒤 괄호 안에 나옵니다.</div></li><li><i class="n">4</i><div>바꾼 다음에는 꼭 <b class="k">저장</b>을 누르세요.</div></li></ol></div>
+      <p class="tip">사진은 <b>이 폰에만</b> 저장되고, 다른 곳으로 공유되지 않습니다.</p>
+    </section>
+
+    <section id="card">
+      <h2><i>7</i>교인 카드</h2>
+      <p class="lead">첫 화면의 [교인 카드]를 누르면 나옵니다. 먼저 내 정보에서 사진을 넣어 주세요.</p>
+      <div class="step"><figure><img src="icons/help/card.webp" width="720" height="1198" loading="lazy" alt="내 교인 카드. 교회 확인 요청 단추에 1번 표시"></figure><ol><li><i class="n">1</i><div><b class="k">교회 확인 요청</b>을 누릅니다.</div></li><li><i class="n">2</i><div>교회에서 <b>교역자를 만나</b> 카드를 보여 주세요. 본인이 맞는지 확인해 드립니다.</div></li></ol></div>
+      <div class="step"><figure><img src="icons/help/cardok.webp" width="720" height="990" loading="lazy" alt="교회 확인 완료 표시가 붙은 교인 카드"></figure><ol><li class="p"><div>확인이 끝나면 카드에 <b>교회 확인 완료</b>가 붙습니다. 1년 동안 쓸 수 있고, 사진을 바꾸면 다시 확인받아야 해요.</div></li></ol></div>
+      <p class="tip">교회 안에서 쓰는 카드입니다. 주민등록증 같은 공식 신분증은 아니에요.</p>
+    </section>
+
+    <section id="size">
+      <h2><i>8</i>글자 크게 보기</h2>
+      <p class="lead">첫 화면 오른쪽 위의 [화면 설정]을 누릅니다. 누르는 대로 바로 바뀌어요.</p>
+      <div class="step"><figure><img src="icons/help/theme.webp" width="720" height="980" loading="lazy" alt="화면 설정 창. 글자 크기 1번, 화면 밝기 2번, 색 3번"></figure><ol><li><i class="n">1</i><div><b>글자 크기</b> 보통, 크게, 아주 크게</div></li><li><i class="n">2</i><div><b>화면 밝기</b> 밤에 눈이 부시면 ‘어둡게’</div></li><li><i class="n">3</i><div><b>색</b> 마음에 드는 색 다섯 가지</div></li></ol></div>
+      <div class="two"><figure><img src="icons/help/big-m.webp" width="720" height="1120" loading="lazy" alt="글자 크기 보통일 때의 첫 화면"><figcaption>보통</figcaption></figure><figure><img src="icons/help/big-xl.webp" width="720" height="1120" loading="lazy" alt="글자 크기를 아주 크게 했을 때의 첫 화면"><figcaption>아주 크게</figcaption></figure></div>
+    </section>
+
+    <section id="apps">
+      <h2><i>9</i>교회 앱 열기</h2>
+      <p class="lead">첫 화면을 아래로 밀면 교회 앱들이 있습니다. 누르면 바로 열려요.</p>
+      <div class="step"><figure><img src="icons/help/apps.webp" width="720" height="608" loading="lazy" alt="말씀 자료실, 모바일 주보, 교회 유튜브가 있는 앱 목록"></figure><ol><li class="p"><div><b>말씀 자료실</b> 설교 요약과 목장 교재</div></li><li class="p"><div><b>모바일 주보</b> 이번 주 주보</div></li><li class="p"><div><b>교회 유튜브</b> 설교, 찬양, 실시간 예배</div></li><li class="p"><div>그 아래에 절기 · 교육 · 동아리 · 사무 앱이 있습니다.</div></li></ol></div>
+      <p class="tip">다시 교인앱으로 오려면 폰의 <b>뒤로 가기</b>를 누르세요. 아이폰은 화면 왼쪽 끝에서 오른쪽으로 밀면 됩니다. 안 되면 앱을 닫았다가 다시 여세요.</p>
+      <p class="tip">절기 묵상이나 기부금 영수증 신청처럼 <b>기간이 있는 앱</b>은 그 기간에만 보입니다.</p>
+    </section>
+
+    <section id="faq">
+      <h2><i>10</i>자주 묻는 질문</h2>
+      <p class="lead">질문을 누르면 답이 나옵니다.</p>
+      <div class="qa">
+        <details><summary>이름을 못 찾는다고 나와요</summary><p>이름과 휴대폰 뒤 4자리가 교회에 등록된 것과 같아야 합니다. 번호를 바꾸셨다면 예전 번호로도 해 보세요. 그래도 안 되면 교역자나 교회 사무실에 말씀해 주세요. 잇달아 다섯 번 틀리면 30초 뒤에 다시 할 수 있어요.</p></details>
+        <details><summary>카메라가 안 열려요</summary><p>카메라를 ‘허용 안함’으로 누르셨을 수 있어요.</p><p><b>갤럭시</b> 크롬을 열고 <span class="nb">메뉴(⋮)</span> → 설정 → 사이트 설정 → 카메라에서, 차단된 jangyu-church.github.io를 눌러 ‘허용’으로 바꿉니다.</p><p><b>아이폰</b> 설정 → 앱 → Safari → 카메라에서 ‘허용’을 고릅니다.</p><p>메뉴 이름은 폰마다 조금 다를 수 있어요. 급할 때는 폰의 카메라 앱으로 QR을 비춰도 출석됩니다.</p></details>
+        <details><summary>“이미 출석했어요”라고 나와요</summary><p>벌써 출석이 된 것이니 그대로 두시면 됩니다.</p></details>
+        <details><summary>“교회 출석 QR이 아니에요”라고 나와요</summary><p>주보나 헌금 안내 같은 다른 QR을 비춘 것입니다. 예배실에 붙은 <b>출석 QR</b>을 비춰 주세요.</p></details>
+        <details><summary>폰을 새로 바꿨어요</summary><p>새 폰에서 설치와 등록을 한 번 더 하시면 됩니다. 사진과 가족 이름은 폰에만 저장되므로 다시 넣어 주세요.</p></details>
+        <details><summary>예전 화면이 그대로 보여요</summary><p>앱을 완전히 닫았다가 다시 여세요. 한두 번 열고 닫으면 새 화면으로 바뀝니다.</p></details>
+        <details><summary>홈 화면의 교회 그림이 없어졌어요</summary><p>폰의 전체 앱 목록에서 ‘장유중앙교회’를 찾아보시고, 없으면 <a href="#install">설치</a>를 다시 해 주세요.</p></details>
+        <details><summary>폰을 다른 사람에게 줄 거예요</summary><p>[내 정보] 맨 아래의 <b>이 폰의 내 정보 지우기</b>를 누르면 이름과 사진이 이 폰에서 지워집니다. 이미 한 출석 기록은 그대로 있어요.</p></details>
+      </div>
+    </section>
+
+    <div class="end">
+      <p>그래도 어려우시면 교역자나 교회 사무실에 말씀해 주세요.</p>
+      <a class="btn primary" href="./">교인앱 열기</a><button id="share" class="btn w" type="button">이 사용법 보내기</button>
+    </div>
+</main>
+
+<script>
+(function(){
+  var D=document,$=function(i){return D.getElementById(i)},ua=navigator.userAgent;
+  D.documentElement.classList.add('js');
+  // 내 폰에 맞는 설치 방법을 먼저 보여 줌
+  function pick(k){D.querySelectorAll('.pick button').forEach(function(b){var on=b.dataset.ph===k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('ph-and').hidden=k!=='and';$('ph-ios').hidden=k!=='ios'}
+  D.querySelectorAll('.pick button').forEach(function(b){b.onclick=function(){pick(b.dataset.ph)}});
+  pick(/iphone|ipad|ipod/i.test(ua)?'ios':'and');
+  // 앱에서 왔으면 보던 자리로 돌아감
+  $('back').onclick=function(e){if(D.referrer.split(/[?#]/)[0]===new URL('./',location.href).href&&history.length>1&&!location.hash){e.preventDefault();history.back()}};
+  // 카카오톡 등으로 보내기
+  $('share').onclick=function(){var u=location.origin+location.pathname,s=$('share');
+    if(navigator.share)return navigator.share({title:'장유중앙교회 교인앱 사용법',url:u}).catch(function(){});
+    var ok=function(){s.textContent='주소를 복사했어요'},no=function(){prompt('이 주소를 복사해 보내 주세요',u)};
+    navigator.clipboard?navigator.clipboard.writeText(u).then(ok,no):no()};
+  // 인쇄할 때는 질문을 모두 펼침
+  addEventListener('beforeprint',function(){D.querySelectorAll('details').forEach(function(d){d.open=true})});
+})();
+</script>
+</body>
+</html>

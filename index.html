@@ -24,7 +24,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <!-- 화면을 고쳐 올릴 때는 아래 세 곳의 ?v= 숫자만 같이 올리면 됩니다 (sw.js 등은 이 숫자를 따라갑니다) -->
-<link rel="stylesheet" href="app.css?v=14">
+<link rel="stylesheet" href="app.css?v=15">
 </head>
 <body>
 
@@ -64,6 +64,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
     <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7.5h8.5M17.5 7.5H20M4 16.5h2.5M11.5 16.5H20"/><circle cx="15" cy="7.5" r="2.5"/><circle cx="9" cy="16.5" r="2.5"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.400M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 3.500 4.800v13.700C7 18.200 10 18.700 12 20c2-1.300 5-1.800 8.500-1.500V4.800C17 4.500 14 5 12 6.500zM12 6.500V20"/></symbol>
     <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol>
   </defs>
 </svg>
@@ -95,6 +96,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
     <p id="obMsg" class="lk-msg" role="status" hidden></p>
 
     <!-- 교역자 도움으로 등록 (교적에 아직 번호가 없는 분 등) -->
+    <a id="obHelp" class="btn link" href="help.html#join">그림으로 등록 방법 보기</a>
     <button id="obStaffLink" class="btn link" type="button">교역자 도움으로 등록</button>
     <form id="obStaffPin" autocomplete="off" hidden>
       <label>교역자 PIN<input id="obPin" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}" autocomplete="off"></label>
@@ -145,10 +147,16 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
     </div>
     <div class="wrap">
       <div id="verifyBand" class="band-n" hidden><span>교적 확인이 필요해요</span><button id="vbGo" type="button">확인하기</button><button id="vbX" class="bx" type="button" aria-label="닫기"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <div id="helpBar" class="band-n" hidden>
+        <svg class="i"><use href="#i-help"/></svg>
+        <span class="ib-tx"><b>앱 사용법</b><i>그림으로 쉽게 봐요</i></span>
+        <button id="hbGo" type="button">보기</button>
+        <button id="hbX" class="bx" type="button" aria-label="닫기"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
       <div id="installSlot">
         <div id="installBar" class="band-n install" hidden>
           <svg class="i"><use href="#i-install"/></svg>
-          <span class="ib-tx"><b>홈 화면에 설치하기</b>아이콘 하나로 바로 열려요</span>
+          <span class="ib-tx"><b>홈 화면에 설치</b><i>한 번에 바로 열려요</i></span>
           <button id="ibGo" type="button">설치</button>
           <button id="ibClose" class="bx" type="button" aria-label="닫기"><svg class="i"><use href="#i-x"/></svg></button>
         </div>
@@ -157,6 +165,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
       <div id="svcNote"></div>
       <section id="weekSec" class="sec wkc" hidden><div class="sh"><h2>이번 주 교회 일정</h2></div><ul id="weekList"></ul></section>
       <div id="sections"></div>
+      <a id="helpRow" class="help-row" href="help.html"><svg class="i"><use href="#i-help"/></svg><span class="ib-tx"><b>앱 사용법</b><i>그림으로 쉽게 봐요</i></span><svg class="i go"><use href="#i-go"/></svg></a>
     </div>
   </section>
 
@@ -222,6 +231,11 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
           <input id="famPhone" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="뒤 4자리" aria-label="휴대폰 뒤 4자리 (선택)">
           <button class="btn" type="submit">추가</button>
         </form>
+      </section>
+
+      <section class="grp">
+        <h2>앱 사용법</h2>
+        <a id="meHelp" class="btn" href="help.html">그림으로 보는 사용법</a>
       </section>
 
       <section class="grp">
@@ -474,7 +488,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
 
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="config.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@ const V = new URL(self.location).searchParams.get('v') || '0';
 const PRE = 'jjc-app2-', CACHE = PRE + V;
 const SHELL = [
   './', 'app.css?v=' + V, 'app.js?v=' + V, 'config.js?v=' + V, 'phonebook.js?v=' + V, 'mokcheck.js?v=' + V,
-  'apps.json', 'manifest.json', 'vendor/html5-qrcode.min.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
+  'apps.json', 'manifest.json', 'help.html', 'vendor/html5-qrcode.min.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];
 
 // 빠진 파일만 받아 저장본을 채웁니다. 앱 그림은 못 받아도 괜찮습니다.
@@ -48,5 +48,7 @@ self.addEventListener('fetch', e => {
   const key = page ? './' : req;
   const net = fetch(req, { cache: 'no-cache' }).then(r => save(key, r));
   e.waitUntil(net.catch(() => {}));
-  e.respondWith(saved(key).then(hit => !hit ? net : Promise.race([net, new Promise(ok => setTimeout(ok, 3000, hit))]).catch(() => hit)));
+  // 사용법 화면은 app.css 를 숫자 없이 부르므로, 저장본은 숫자가 달라도 찾아 씁니다.
+  const old = saved(key).then(hit => hit || saved(key, { ignoreSearch: true }));
+  e.respondWith(old.then(hit => !hit ? net : Promise.race([net, new Promise(ok => setTimeout(ok, 3000, hit))]).catch(() => hit)));
 });

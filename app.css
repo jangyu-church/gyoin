@@ -111,6 +111,7 @@ h1,h2,p{margin:0}
 .band-n>span{flex:1;min-width:0}
 .band-n b{display:block}
 .ib-tx{font-size:.9375rem}.ib-tx b{font-size:1.0625rem}
+.ib-tx b,.ib-tx i{display:block;font-style:normal;white-space:nowrap}
 .band-n button{flex:none;border:0;border-radius:.75rem;min-height:2.75rem;padding:0 1rem;background:var(--notice-ink);color:var(--notice-bg);font-weight:700}
 .band-n .bx{background:none;color:inherit;padding:0;width:2.5rem;display:grid;place-items:center}
 .band-n .bx .i{width:1.25rem;height:1.25rem}
@@ -120,6 +121,11 @@ h1,h2,p{margin:0}
 .wkc li{display:flex;align-items:center;gap:.875rem;padding:.75rem 0}.wkc li+li{border-top:1px solid var(--line)}
 .wkc .wd{flex:none;width:2.75rem;text-align:center;line-height:1.15;color:var(--brand)}.wkc .wd b{display:block;font-size:1.375rem;font-weight:800;font-variant-numeric:tabular-nums}.wkc .wd i{font-style:normal;font-size:.875rem;font-weight:600}
 .wkc .tx{flex:1;min-width:0;word-break:keep-all}.wkc .tx b{display:block;font-size:1.0625rem;font-weight:700}.wkc .tx small{display:block;color:var(--muted);font-size:.9375rem;margin-top:.125rem}
+
+/* 앱 사용법 (첫 화면 맨 아래) */
+.help-row{display:flex;align-items:center;gap:.875rem;margin-top:1.75rem;padding:.875rem 1rem;border-radius:var(--r);background:var(--notice-bg);color:var(--notice-ink);text-decoration:none;font-size:.9375rem;line-height:1.35;white-space:nowrap}
+.help-row span{flex:1;min-width:0}.help-row b{font-size:1.125rem}
+.help-row:active{filter:brightness(.96)}
 
 /* ---------- 앱 타일 ---------- */
 /* 묶음 색 (PC에서 앱 그림 뒤에 깔리는 판 --pn, 작은 글자 --pt) */
@@ -515,6 +521,9 @@ main{padding-bottom:calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom))}
   :root[data-size] .tabbar .wrap{padding-left:9.5rem;gap:0}
   :root[data-size] .tabbar button{padding:0 .75rem}
 }
+/* 폭이 좁거나 글자를 크게 해 둔 폰: 띠의 그림을 빼고 글 자리를 넓힘 */
+@media (max-width:439px){:root[data-size] .band-n{gap:.375rem}:root[data-size] .band-n>.i{display:none}:root[data-size] .band-n button{padding:0 .625rem}:root[data-size] .band-n .bx{width:1.75rem;padding:0}}
+@media (max-width:359px){.band-n{gap:.375rem}.band-n>.i{display:none}}
 @media (max-width:359px){.hd-btn.set{font-size:0;gap:0;width:2.5rem;padding:0;justify-content:center}}
 @media (max-width:340px){:root[data-size=l] .tabbar button,:root[data-size=xl] .tabbar button{font-size:.75rem}}
 @media (max-width:389px){:root[data-size=l] .hero-act{gap:.5rem}:root[data-size=l] .btn-qr{font-size:1.125rem}:root[data-size=l] .btn-qr .i{width:1.5rem;height:1.5rem}:root[data-size=l] .btn-card{padding:0 .75rem}}

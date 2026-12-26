@@ -451,7 +451,7 @@
     fitText();
   }
   // 앱 제목·설명·인사말이 두 줄로 밀리지 않게: 칸보다 길면 글자를 조금 줄임 (그래도 넘치면 …)
-  const FIT = '.tile .nm,.tile .ds,.row .nm,.row .ds,#helloMsg,#nxName,#nxWhen,#nxMore,#meTitle,#helloWho,#photoNote';
+  const FIT = '.tile .nm,.tile .ds,.row .nm,.row .ds,#helloMsg,#nxName,#nxWhen,#nxMore,#meTitle,#helloWho,#photoNote,.ib-tx b,.ib-tx i';
   function fitText(sel) {
     const l = [...document.querySelectorAll(typeof sel === 'string' ? sel : FIT)];
     l.forEach(e => { e.style.fontSize = ''; e.classList.remove('two'); });
@@ -1121,6 +1121,7 @@
     $('obStaffLink').hidden = stage !== 1 || obMode !== 'first';
     $('obBack').hidden = stage !== 'pin' && stage !== 'staff';
     $('obLead').hidden = stage !== 1;
+    $('obHelp').hidden = stage !== 1 || !!pendingCheckin;             // QR을 찍고 온 분은 다른 화면으로 나가지 않게
   }
   function openOnboard(mode) {
     obMode = mode; obCard = null;
@@ -1408,7 +1409,7 @@
     if (isKakao && !isIOS) return '<p>카카오톡 안에서는 설치가 안 돼요. 아래 버튼으로 크롬에서 연 다음 설치해 주세요.</p>' +
       '<a class="btn primary big" href="intent://' + here.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end">크롬으로 열기</a>';
     if (isKakao) return '<ol><li>화면 아래(또는 위)의 <b>공유 · 더보기</b> 버튼을 누릅니다.</li><li><b>Safari로 열기</b>를 누릅니다.</li><li>사파리에서 아래 <b>공유(□↑)</b> → <b>홈 화면에 추가</b>를 누릅니다.</li></ol>';
-    if (isIOS) return '<ol><li>사파리 아래쪽 <b>공유(□↑)</b> 버튼을 누릅니다.</li><li>목록을 내려 <b>홈 화면에 추가</b>를 누릅니다.</li><li>오른쪽 위 <b>추가</b>를 누르면 끝!</li></ol><p class="muted small">크롬 등 다른 앱으로 열었다면 사파리로 다시 열어 주세요.</p>';
+    if (isIOS) return '<ol><li>사파리 아래쪽 <b>공유(□↑)</b> 버튼을 누릅니다. 안 보이면 <b>점 세 개(⋯)</b>를 누른 뒤 <b>공유</b>를 누릅니다.</li><li>목록을 내려 <b>홈 화면에 추가</b>를 누릅니다.</li><li>오른쪽 위 <b>추가</b>를 누르면 끝!</li></ol><p class="muted small">크롬 등 다른 앱으로 열었다면 사파리로 다시 열어 주세요.</p>';
     if (isSamsung) return '<ol><li>아래쪽 <b>메뉴(≡)</b>를 누릅니다.</li><li><b>현재 페이지 추가</b> → <b>홈 화면</b>을 누릅니다.</li><li><b>추가</b>를 누르면 끝!</li></ol>';
     return '<ol><li>오른쪽 위 <b>메뉴(⋮)</b>를 누릅니다.</li><li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누릅니다.</li><li><b>설치</b>를 누르면 끝!</li></ol>';
   }
@@ -1419,16 +1420,21 @@
       if (c && c.outcome === 'accepted') { $('installBar').hidden = true; $('btnInstall').hidden = true; }
       return;
     }
-    $('imBody').innerHTML = installSteps(); $('installModal').hidden = false;
+    $('imBody').innerHTML = installSteps() + '<a class="btn link" href="help.html#install">그림으로 보기</a>'; $('installModal').hidden = false;
   }
+  // 「앱 사용법」 안내 띠: 한 번 열어 보거나 닫을 때까지만. 그동안 설치 띠는 쉽니다(띠가 두 줄 쌓이지 않게)
+  const helpFirst = () => !!profile && !isKakao && !store.get('jjc_help_seen', 0);
+  function helpSeen() { store.set('jjc_help_seen', 1); $('helpBar').hidden = true; }
   function showInstallBar() {
-    if (isStandalone()) return;
+    $('helpBar').hidden = !helpFirst();
+    fitText('.ib-tx b,.ib-tx i');
+    if (isStandalone() || helpFirst()) return;
     const closed = store.get('jjc_install_closed', 0);
     if (closed && Date.now() - closed < 3 * 24 * 3600 * 1000) return;   // ✕ 누르면 3일 쉬기
-    if (isKakao) $('installBar').querySelector('.ib-tx').innerHTML = '<b>카카오톡 밖에서 열어 주세요</b>그래야 설치하고 계속 쓸 수 있어요';
+    if (isKakao) $('installBar').querySelector('.ib-tx').innerHTML = '<b>카톡 밖에서 열기</b><i>그래야 설치돼요</i>';
     if (isKakao) $('ibGo').textContent = '열기';
     $(profile ? 'installSlot' : 'obInstall').appendChild($('installBar'));
-    $('installBar').hidden = false;
+    $('installBar').hidden = false; fitText('.ib-tx b,.ib-tx i');
   }
   window.addEventListener('appinstalled', () => { $('installBar').hidden = true; });
 
@@ -1466,7 +1472,7 @@
     });
     $('btnReset').addEventListener('click', async () => {
       if (!confirm('이 폰에 저장된 내 정보와 가족 목록을 지울까요? (구글 시트의 출석 기록은 그대로입니다)')) return;
-      ['jjc_profile', 'jjc_family', 'jjc_last', 'jjc_queue', 'jjc_theme', 'jjc_color', 'jjc_size', 'jjc_mokja_key', 'jjc_mokpin', 'jjc_photo', 'jjc_photo_prev', 'jjc_remote', 'jjc_vcheck', 'jjc_vband', 'jjc_dev', 'jjc_dtok', 'jjc_phonebook'].forEach(store.del);
+      ['jjc_profile', 'jjc_family', 'jjc_last', 'jjc_queue', 'jjc_theme', 'jjc_color', 'jjc_size', 'jjc_mokja_key', 'jjc_mokpin', 'jjc_photo', 'jjc_photo_prev', 'jjc_remote', 'jjc_vcheck', 'jjc_vband', 'jjc_dev', 'jjc_dtok', 'jjc_phonebook', 'jjc_help_seen'].forEach(store.del);
       try { await Promise.race([phonebook().then(p => p.reset()), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}   // 전화번호부 로그아웃
       location.replace(location.pathname);
     });
@@ -1496,6 +1502,9 @@
     $('svRest').addEventListener('change', () => { $('svRestDates').hidden = !$('svRest').checked; });
     $('svDel').addEventListener('click', () => delSvc(svForm.id, $('svDel')));
     $('btnInstall').addEventListener('click', doInstall);
+    $('hbGo').addEventListener('click', () => { helpSeen(); openUrl('help.html'); });
+    $('hbX').addEventListener('click', helpSeen);
+    ['helpRow', 'meHelp'].forEach(id => $(id).addEventListener('click', helpSeen));
     $('ibGo').addEventListener('click', doInstall);
     $('ibClose').addEventListener('click', () => { $('installBar').hidden = true; store.set('jjc_install_closed', Date.now()); });
     $('imClose').addEventListener('click', () => { $('installModal').hidden = true; });
