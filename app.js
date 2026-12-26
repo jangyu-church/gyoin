@@ -313,7 +313,7 @@
       const names = (Array.isArray(x.s) ? x.s : []).map(id => (services().find(s => s.id === id) || {}).name).filter(Boolean).join(' · ') || x.n;
       const span = x.u > x.d ? (x.d > t ? dayName(x.d) + '부터 ' : '') + dayName(x.u) + '까지' : (x.d === t ? '오늘 ' : '') + dayName(x.d);
       const sub = [x.m, x.k === '변경' ? [HM.test(x.t || '') ? clock(x.t) : '', x.p].filter(Boolean).join(' · ') : ''].filter(Boolean).join(' · ');
-      return '<div class="band-n plan-n"><span><b>' + esc(x.k === '쉼' ? names + ' 쉽니다' : x.n) + '</b>' + esc(span) + (sub ? '<br>' + esc(sub) : '') + '</span><button class="bx" type="button" data-planx="' + esc(planId(x)) + '" aria-label="이 안내 닫기">' + svg('x') + '</button></div>';
+      return '<div class="band-n plan-n"><span><b>' + esc(x.k === '쉼' ? names.replace(/\s*(쉼|쉽니다)$/, '') + ' 쉽니다' : x.n) + '</b>' + esc(span) + (sub ? '<br>' + esc(sub) : '') + '</span><button class="bx" type="button" data-planx="' + esc(planId(x)) + '" aria-label="이 안내 닫기">' + svg('x') + '</button></div>';
     }).join('');
     const l = PLAN.a.filter(x => x.d <= to && (x.e || x.d) >= t);
     $('weekSec').hidden = !l.length;
