@@ -25,7 +25,7 @@ window.JJC_CONFIG = {
   // 앱 확인(App Check) reCAPTCHA Enterprise 사이트 키(공개용). 교적부 카드를 찾을 때만 씁니다. 비우면 붙이지 않습니다.
   APP_CHECK_KEY: "6LcfSEAuAAAAAFmP_VH-IMcJgpjLBDhgWrkX817-",
   /* 목회일정 앱(plan)의 웹 앱 주소. 그 앱의 「교인앱에 보이기」에서 고른 일정만 첫 화면에 나옵니다. 비워 두면 아무것도 나오지 않습니다 */
-  PLAN_URL: "",
+  PLAN_URL: "https://script.google.com/macros/s/AKfycbxRhhMUDG-3drksqCBlFc7meBKkWgLUs-hNYtP5t_zgB01VjYF-sRLOUZOr1COfqL7W/exec",
   GAS_URL: "https://script.google.com/macros/s/AKfycbzm9LqE1AGsBaopu6V5p6WCoZ71lAmhI1rv198XVHU11eBP-QzJxHPxM1C9L2hceGYsUA/exec",
   // 목장 관리 앱(목자 앱) 웹앱 주소: 우리 목장 출석 체크가 여기에 저장합니다. mokja/index.html 의 EXEC 와 같은 주소
   MOKJA_URL: "https://script.google.com/macros/s/AKfycbyFewlUoSqurkr1unjibwqYW4K096tpwUc8uaX1-Hf8g3phRCXhPDRHcjFMeDQW-WA2/exec",
