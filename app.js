@@ -1763,6 +1763,13 @@
     .observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
   document.addEventListener('click', e => { if (e.target.classList.contains('modal') && !e.target.hasAttribute('data-keep') && !/^(phonebook|mokcheck|mokstat)Modal$/.test(e.target.id)) closeModal(e.target); });
   // 홈 맨 위에서는 머리띠를 투명하게, 내리면 색을 채움
+  /* 세로로 긴 PC 창에서 색 상자를 붙여 둘 자리(그림 높이만큼 위로)를 잼. 창이 낮아 내용 자리가 모자라면 붙이지 않음 */
+  function pin() {
+    const h = document.querySelector('.hero'), pic = h.querySelector('.art').offsetHeight, box = h.offsetHeight - pic, r = document.documentElement;
+    if (box > 0) { r.style.setProperty('--pic', pic + 'px'); r.style.setProperty('--box', box + 'px'); }
+    r.classList.toggle('pin', box > 0 && $('top').offsetHeight + box + 72 <= innerHeight * .66);
+  }
+  addEventListener('resize', pin); if (window.ResizeObserver) new ResizeObserver(pin).observe(document.querySelector('.hero'));
   function onScroll() { const up = tab === 'home' && window.scrollY <= 8; $('top').classList.toggle('solid', !up); $('top').classList.toggle('on-art', up); }
   window.addEventListener('scroll', onScroll, { passive: true });
 

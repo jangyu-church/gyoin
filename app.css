@@ -626,4 +626,11 @@ main{padding-bottom:calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom))}
   .hero .wrap{padding-top:.625rem}.cd b{font-size:1.5rem}.next-m{margin-top:.375rem}.hero-act{margin-top:.625rem}.btn-qr,.btn-card{min-height:3.25rem}
 }
 @media (max-width:959px) and (orientation:landscape){.art{max-height:64vh}}      /* 눕힌 폰만 그림 높이를 줄임 */
+/* ---------- PC에서 창을 세로로 길게 쓸 때(마우스를 쓰는 기기만, 폰은 그대로): 올리면 교회 전경만 사라지고 로고 있는 색 상자는 남음. 내용은 그 아래로 사라짐 ---------- */
+@media (max-width:959px) and (hover:hover) and (pointer:fine){
+  .art{aspect-ratio:auto;max-height:none;height:min(77vw,50vh)}.art img{object-position:50% max(100%,min(0px,calc(4.25rem - 14.3vw)))}
+  :root[data-size=xl] .hero-act{flex-flow:row nowrap}:root[data-size=xl] .btn-qr{flex:1 1 auto;width:auto;font-size:1.125rem}:root[data-size=xl] .btn-card{flex:0 1 auto;width:auto;padding:0 .75rem}
+  .pin{scroll-padding-top:calc(3.5rem + var(--box))}
+  .pin .hero{position:sticky;top:calc(2.875rem - var(--pic));z-index:10}
+}
 @media print{.art{display:none}}
