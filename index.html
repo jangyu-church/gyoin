@@ -117,7 +117,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
 
 <!-- 메인 -->
 <main id="main" hidden>
-  <header class="top" id="top">
+  <header class="top on-art" id="top">
     <div class="wrap">
       <strong class="brand">장유중앙교회</strong>
       <button id="btnTheme" class="hd-btn set" type="button" aria-label="화면 설정: 글자 크기, 밝기, 색"><svg class="i"><use href="#i-tune"/></svg>화면 설정</button>
@@ -128,6 +128,10 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
   <!-- 홈 탭 -->
   <section id="tab-home" class="tab">
     <div class="hero">
+      <picture class="art">
+        <source type="image/avif" srcset="icons/church/church-720.avif 720w, icons/church/church.avif 1024w" sizes="100vw">
+        <img src="icons/church/church-720.webp" srcset="icons/church/church-720.webp 720w, icons/church/church.webp 1024w" sizes="100vw" width="1024" height="861" alt="수채화로 그린 장유중앙교회 전경" decoding="async">
+      </picture>
       <div class="wrap">
         <svg class="disc" aria-hidden="true"><use href="#logo"/></svg>
         <p class="hello"><b id="helloWho"><span id="helloName"></span><span id="helloTitle"> 성도님</span> <span id="helloDuty" class="nb paren" hidden></span></b><span id="helloMsg"></span></p>

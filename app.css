@@ -560,3 +560,24 @@ main{padding-bottom:calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom))}
 :root[data-color=s-gold] body::before{content:"";position:fixed;z-index:40;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#6B4C00}
 :root[data-color=s-gold] .idc-live .dot{background:#7D5700}
 @media (max-width:340px){:root[data-size=xl] #thMode .i{display:none}}
+
+/* ---------- 첫 화면: 교회 전경 ---------- */
+.art{display:block;position:relative;box-sizing:content-box;padding-top:env(safe-area-inset-top);width:100%;aspect-ratio:1024/800;max-height:max(9.5rem,calc(100vh - 30rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:max(9.5rem,calc(100svh - 30rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));overflow:hidden;background:#A9CBE6 url(data:image/webp;base64,UklGRroAAABXRUJQVlA4IK4AAAAwBQCdASoYABIAPu1orVCppaQiqAqpMB2JQBWAAhvPjGp71VpBJVGRRL1ozVdjsQWAAAD+3puxcK7eENPayU9OB/m0RoWqOK+rQCJzwGYF6UI9/8/SoAVvrSoFkHvnpVkNEbBA/t01vbZ+Oqn3P8RQVQ9gqUIHHJ3vDrACVv33W03Sn7gHNvUbpELLTDyQlDv73q8OvF7ILBDKoHg7PDysfPlMYXMwmziUDsA4AAA=) 50% 0/cover}
+.art img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.art::after{content:"";position:absolute;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--hero)}      /* 아이폰 맨 위 시계 자리: 그림은 그 아래부터 */
+:root[data-theme=dark] .art img{filter:brightness(.78)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .art img{filter:brightness(.78)}}
+@media (max-width:959px){
+  .top.on-art .brand{color:#231021}
+  .hero .wrap{padding-top:1.125rem;padding-bottom:1.25rem;clip-path:inset(0 -100vw)}          /* 로고가 그림 위로 올라가지 않게 */
+  :root .hero .wrap .disc,:root[data-size] .hero .wrap .disc{width:13rem;height:13rem;right:-5.25rem;top:-3.5rem}
+  :root[data-size] .hero .wrap .disc{right:-7rem}
+  .next{margin-top:1.125rem}
+}
+@media (min-width:960px){
+  .hero{position:relative}.hero .disc{display:none}
+  .art img{object-position:50% 40%}
+  .art{position:absolute;right:0;top:0;bottom:0;padding:0;width:54%;height:auto;max-height:none;aspect-ratio:auto;background:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 38%);mask-image:linear-gradient(90deg,transparent,#000 38%)}
+}
+@media (min-width:960px) and (max-width:1199px){.art{width:47%}}
+@media print{.art{display:none}}

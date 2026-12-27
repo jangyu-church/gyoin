@@ -1656,7 +1656,7 @@
     .observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
   document.addEventListener('click', e => { if (e.target.classList.contains('modal') && !e.target.hasAttribute('data-keep') && !/^(phonebook|mokcheck|mokstat)Modal$/.test(e.target.id)) closeModal(e.target); });
   // 홈 맨 위에서는 머리띠를 투명하게, 내리면 색을 채움
-  function onScroll() { $('top').classList.toggle('solid', tab !== 'home' || window.scrollY > 8); }
+  function onScroll() { const up = tab === 'home' && window.scrollY <= 8; $('top').classList.toggle('solid', !up); $('top').classList.toggle('on-art', up); }
   window.addEventListener('scroll', onScroll, { passive: true });
 
   /* ---------- 비밀번호 칸의 눈 단추: 누르면 쓴 글자가 보이고, 다시 누르면 가려집니다 ---------- */
