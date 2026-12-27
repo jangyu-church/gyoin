@@ -165,6 +165,26 @@
     return [['주현절', sun(D(1, 6))], ['사순절', go(e, -42)], ['부활절', e], ['성령강림절', go(e, 49)], ['창조절', sun(D(9, 1))], ['대림절', sun(D(11, 27))], ['성탄절', D(12, 25)]].map(x => ({ n: x[0], d: x[1].toISOString().slice(0, 10) }));
   }
   function seasonNow(t) { const y = +t.slice(0, 4), l = [y - 1, y, y + 1].flatMap(seasonsOf), k = l.filter(x => x.d <= t).length; return { n: l[k - 1].n, hue: HUE[l[k - 1].n], next: l[k] }; }
+  // 교회력으로 부르는 이름: 주일이면 「성탄절 첫째주일」, 평일이면 「성탄절 첫째주간」 (교적앱과 같은 규칙)
+  function weekName(t) {
+    const day = 864e5, at = x => Date.parse(x + 'T00:00:00Z'), now = at(t), dow = new Date(now).getUTCDay(), s = seasonNow(t), y = +t.slice(0, 4);
+    const start = at([y - 1, y, y + 1].flatMap(seasonsOf).filter(x => x.d <= t).pop().d), first = start + (7 - new Date(start).getUTCDay()) % 7 * day, sun = now - dow * day;
+    if (sun < first) return s.n;
+    const n = Math.round((sun - first) / (7 * day)), ORD = ['첫', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+    if (!n && !dow && s.n === '부활절') return '부활주일';
+    if (!n && !dow && s.n === '성령강림절') return '성령강림주일';
+    return s.n + ' ' + (ORD[n] || n + 1 + '번') + '째' + (dow ? '주간' : '주일');
+  }
+  /* PC 오른쪽 위에 늘 붙어 있는 날짜 상자. 주일에는 주보에 적힌 이름(송년주일 등)을 함께 보여 줌 */
+  let dayAt = 0;
+  function renderDay() {
+    const t = kst().date, c = store.get('jjc_week', null) || {}, nm = c.d === t && c.n ? c.n : weekName(t);
+    $('dayD').textContent = dayName(t).replace('(일)', '(주일)');
+    $('dayW').textContent = nm.split('/').map(x => x.trim()).filter(Boolean).join(' · ');
+    if (new Date(t + 'T00:00:00Z').getUTCDay() || c.d === t || Date.now() - dayAt < 6e5 || !matchMedia('(min-width:960px)').matches) return;
+    dayAt = Date.now();
+    fetch('/jjc-app/jubo-data/latest.json').then(r => r.json()).then(j => { const w = (j.weeks || []).concat(j.week || []).find(x => x && x.date === t && x.title); if (w) { store.set('jjc_week', { d: t, n: String(w.title) }); renderDay(); } }).catch(() => {});
+  }
   function paintColor() {   // 다음에 열 때 첫 그림부터 절기 색이도록 jjc_tone 에 남겨 둡니다
     let v = getColor(); if (v === 'season') { v = 's-' + seasonNow(kst().date).hue; if (raw.get('jjc_tone') !== v) raw.set('jjc_tone', v); } else if (v === 'plum') v = '';
     if ((document.documentElement.getAttribute('data-color') || '') !== v) setAttr('data-color', v);
@@ -491,6 +511,7 @@
     b.innerHTML = done ? svg('check') + '오늘 출석 완료 · ' + esc(last.service) : '오늘은 아직 출석 전이에요';
   }
   function renderHome() {
+    renderDay();
     $('helloName').textContent = profile.name;
     const duty = dutyOf(profile);                       // 내 정보에서 고른 직분을 이름 뒤 괄호에
     $('helloTitle').textContent = duty ? ' 님' : ' 성도님';
@@ -539,7 +560,7 @@
   addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => fitText(), 120); });
   if (document.fonts && document.fonts.addEventListener) { document.fonts.addEventListener('loadingdone', fitText); document.fonts.ready.then(fitText); }   // 글꼴이 늦게 오면 다시 맞춤
   // 화면을 켜 둔 채 시간이 지나도 '다음 예배'와 출석 표시가 맞도록
-  const tickHome = () => { if (getColor() === 'season') paintColor(); if (profile && !$('main').hidden) { renderNext(); renderAtt(); } };
+  const tickHome = () => { if (getColor() === 'season') paintColor(); if (profile && !$('main').hidden) { renderDay(); renderNext(); renderAtt(); } };
   setInterval(tickHome, 30000);
   // 앱을 켜 둔 채로 다시 볼 때: 10분이 지났으면 앱 목록과 예배 시간도 새로 받음
   document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; tickHome(); if (sheetAt && Date.now() - sheetAt > 6e5) refreshSheetApps(); if (Date.now() - planAt > 6e5) refreshPlan(); });
