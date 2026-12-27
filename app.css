@@ -471,13 +471,13 @@ main{padding-bottom:calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom))}
   #tab-home[hidden]{display:block!important}#tab-home[hidden]>.wrap{display:none}
   .hero{position:fixed;left:0;top:0;bottom:0;width:var(--side);z-index:10;display:flex;flex-direction:column;overflow:hidden auto;scrollbar-width:thin}
   .hero .art{flex:1 1 0;min-height:12rem;aspect-ratio:auto;padding:0}
-  .hero .art img{position:absolute;inset:0;object-position:50% min(0px,calc(100% + var(--side)*.078))}      /* 자리가 모자라면 맨 아래 길, 그다음 하늘이 줄고 건물 바닥은 늘 남음 */
+  .hero .art img{position:absolute;inset:auto 0 0;height:max(100%,calc((100% - 3.75rem)*1.2));object-position:50% min(0px,calc(100% + var(--side)*.078))}      /* 자리가 모자라면 맨 아래 길, 그다음 하늘이 줄고 건물 바닥은 늘 남음. 자리가 넉넉하면 하늘을 덜고 건물을 키우되 꼭대기는 위 단추 아래까지만 */
   .hero .wrap{flex:none;width:100%;max-width:none;padding:1.25rem 2rem 1.375rem;clip-path:inset(0 -100vw)}
   :root .hero .wrap .disc,:root[data-size] .hero .wrap .disc{width:15rem;height:15rem;right:-6rem;top:-4rem}
+  :root .hero .wrap .disc.sm,:root[data-size] .hero .wrap .disc.sm{width:9.5rem;height:9.5rem;right:-3.75rem;top:-3.5rem}
   .hello{max-width:calc(100% - 7rem)}.hello b{font-size:1.375rem}
   .next{margin-top:1.25rem}.next-t{font-size:2.5rem}
-  .hero-act,:root[data-size=xl] .hero-act{margin-top:1.25rem}
-  .btn-qr:hover{filter:brightness(.97)}.btn-card:hover{background:rgba(255,255,255,.22)}
+  .hero-act,.hero .att:not(.on),.next-l.kind{display:none!important}      /* PC에서는 빼고 전경을 키움: QR은 위 메뉴, 교인 카드는 내 정보에 있음 */
 
   /* 앱: 「사역 메인 보드」처럼 색 판 위에 앱 그림, 그 아래 제목과 설명. 어느 묶음이든 한 줄에 네 칸 */
   #sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1.25rem;padding-top:.75rem}
@@ -533,6 +533,7 @@ main{padding-bottom:calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom))}
 @media (min-width:960px) and (max-width:1199px){
   .wrap{padding-left:1.75rem;padding-right:1.75rem}.tabbar .wrap{padding-left:1.125rem;padding-right:1.125rem}
   .tabbar .i{display:none}.tabbar button{padding:0 .9375rem}
+  :root .hero .wrap .disc,:root[data-size] .hero .wrap .disc{width:13rem;height:13rem;right:-5.25rem;top:-3.5rem}
   :root[data-size=xl] .tabbar .wrap{gap:0;padding-left:.625rem;padding-right:.25rem}:root[data-size=xl] .tabbar button{padding:0 .625rem;font-size:1rem}
   .md{aspect-ratio:7/5}.md .ic{width:3.375rem;height:3.375rem;border-radius:.875rem;font-size:1.625rem}.md .ic.gl .i{width:1.875rem;height:1.875rem}.md::after{top:calc(50% + 2rem);width:2.75rem;margin-left:-1.375rem}
   :root[data-size] .tiles,:root[data-size] .rows{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -545,7 +546,7 @@ main{padding-bottom:calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom))}
   :root .hero .wrap .disc,:root[data-size] .hero .wrap .disc{width:11rem;height:11rem;right:-4.25rem;top:-3.25rem}
   .hero .wrap{padding-top:.75rem;padding-bottom:.75rem}.hello b{font-size:1.25rem}.next{margin-top:.5rem}.next-l{font-size:.9375rem}.next-t{font-size:2rem;line-height:1.15}.next-p{font-size:1.0625rem;margin-top:0}
   .cd{margin-top:.5rem}.cd>span{padding:.1875rem .25rem}.cd b{font-size:1.375rem}.cd i{font-size:.8125rem}.next-m{margin-top:.375rem}
-  .hero-act,:root[data-size=xl] .hero-act{margin-top:.625rem}.btn-qr,.btn-card{min-height:3rem}.att{margin-top:.375rem}
+  .att{margin-top:.375rem}
 }
 @media (min-width:960px) and (max-height:719px){
   :root{--side:clamp(22rem,27vw,26rem)}.top .wrap,.hero .wrap{padding-left:1.5rem;padding-right:1.5rem}#helloMsg{display:none}.next{margin-top:.25rem}

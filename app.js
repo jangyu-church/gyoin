@@ -426,12 +426,13 @@
       const k = kst(new Date(b.start)), t = kst(), off = Math.round((dayMs(k.date) - dayMs(t.date)) / 864e5);
       const day = off === 0 ? '오늘' : off === 1 ? '내일' : koDate(k.date) + ' ' + DOWS[k.dow];
       put('nxLabel', b.open ? '지금 출석할 수 있어요' : b.begun ? (b.to ? '지금 함께하고 있어요' : '오늘이에요') : b.kind);
+      $('nxLabel').classList.toggle('kind', !b.open && !b.begun);      // 「특별 예배」 같은 종류 이름만 쓰일 때: PC에서는 숨김
       put('nxName', b.name);
       put('nxWhen', (b.begun && b.to ? koDate(b.to) + '까지' : day + (b.timed ? ' ' + clock(String(Math.floor(k.min / 60)).padStart(2, '0') + ':' + String(k.min % 60).padStart(2, '0')) : '')) + (b.place ? ' · ' + b.place : ''));
       if (!b.begun && BANNER.cd) cdAt = b.start;         // 목회자가 카운트다운을 껐으면 이름과 날짜만
       $('cd').classList.toggle('days', !b.timed);
       if (n && n.s.id !== b.id) more = (n.now ? '지금 출석할 수 있어요' : '다음 예배') + ' · ' + n.s.name + ' · ' + at(n).split(' · ')[0];
-    } else { put('nxLabel', n.now ? '지금 출석할 수 있어요' : '다음 예배'); put('nxName', n.s.name); put('nxWhen', at(n)); }
+    } else { $('nxLabel').classList.remove('kind'); put('nxLabel', n.now ? '지금 출석할 수 있어요' : '다음 예배'); put('nxName', n.s.name); put('nxWhen', at(n)); }
     $('nxMore').hidden = !more; put('nxMore', more);
     $('cd').hidden = !cdAt; if (cdAt) tickCd();
   }
@@ -476,12 +477,12 @@
       e.style.fontSize = Math.max(min, k) * fs + 'px';
       if (k < min && (getSize() !== 'm' || e.id)) { e.style.fontSize = ''; e.classList.add('two'); }       // 글자를 크게 해 둔 폰은 자르지 말고 두 줄로
     });
-    clearDisc();
+    clearDisc(false);
   }
   // 이름이 길어 교회 로고에 닿을 때만 글 묶음을 그만큼 아래로 내림 (로고는 그대로)
-  function clearDisc() {
+  function clearDisc(small) {
     const box = document.querySelector('.next'), disc = document.querySelector('.hero .disc'); if (!box || !disc) return;
-    box.style.marginTop = '';
+    box.style.marginTop = ''; if (!small) disc.classList.remove('sm');
     const d = disc.getBoundingClientRect(), R = d.width / 2, cx = d.left + R, cy = d.top + R; if (!R || !box.offsetWidth) return;
     let push = 0;
     ['nxName', 'nxWhen'].forEach(id => {
@@ -491,6 +492,7 @@
         if (q.width > 2 && q.bottom > cy - R) push = Math.max(push, low + 4 - (q.top + q.height * .14));
       });
     });
+    if (push > 0 && !small && innerWidth >= 960) { disc.classList.add('sm'); return clearDisc(true); }      // PC: 전경이 줄지 않게 로고를 먼저 작게
     if (push > 0) box.style.marginTop = parseFloat(getComputedStyle(box).marginTop) + Math.ceil(push) + 'px';
   }
   let fitT = 0;
