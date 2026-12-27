@@ -260,6 +260,20 @@ select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-
 .pick.on .rb{border-color:var(--brand)}.pick.on .rb::after{content:"";width:.875rem;height:.875rem;border-radius:50%;background:var(--brand)}
 .app-ops{display:flex;flex-wrap:wrap;gap:.5rem;margin:.625rem 0 0 3.25rem}
 .app-li>.nm{font-size:1.125rem;font-weight:700}
+/* 앱 순서 바꾸기 */
+#appAdmin{scroll-margin-top:5rem}
+.ord-l{list-style:none;margin:0;padding:0}
+.ord-l li{display:flex;align-items:center;gap:.5rem;min-height:3.75rem;padding:.375rem .25rem;border-bottom:1px solid var(--line);border-radius:.75rem}
+.ord-l li.moved{background:var(--tint)}
+.ord-l li.off .ic,.ord-l li.off .nm{opacity:.6}
+.ord-l .ic{flex:none;width:2.5rem;height:2.5rem;border-radius:.75rem;font-size:1.375rem;margin-right:.25rem}.ord-l .ic.gl .i{width:1.5rem;height:1.5rem}
+.ord-l .nm{flex:1;min-width:0;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.ord-b{flex:none;display:grid;place-items:center;width:2.875rem;height:2.875rem;border:0;border-radius:.875rem;background:var(--field);color:var(--brand-deep)}
+.moved .ord-b{background:var(--card,var(--bg))}
+.ord-b:disabled{opacity:.3}.ord-b .i{width:1.375rem;height:1.375rem;stroke-width:2.4}.ord-b.up .i{transform:rotate(-90deg)}.ord-b.down .i{transform:rotate(90deg)}
+.ord .link{margin-top:1rem}
+.ord-save{position:sticky;bottom:calc(5.25rem + env(safe-area-inset-bottom));z-index:3;display:flex;gap:.5rem;margin-top:1rem;padding:.625rem;border-radius:1.25rem;background:var(--bg);box-shadow:0 2px 18px rgba(20,10,30,.18)}
+.ord-save .btn{flex:1;margin:0}.ord-save .primary{flex:2}
 #svcAdmin .app-ops{margin-left:0}
 #svcAdmin .btn.big{margin-top:.875rem}
 .svc-add{margin-top:1rem}
@@ -507,6 +521,7 @@ main{padding-bottom:calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom))}
   .page-h{background:none;color:var(--ink);padding-top:1.75rem}.page-h h1{font-size:2rem;padding:0 0 .5rem}
   .zone{padding:2rem 0}
   #appAdmin .card>.btn.big,#svcAdmin .card>.btn{max-width:22rem}
+  #appAdmin .ord{max-width:36rem}.ord-save{bottom:1.25rem}
   #summaryBox .card,#cardAdmin .card,#banAdmin .card{max-width:44rem}
   #banAdmin .card>.btn{width:22rem;max-width:100%}
   .grp{break-inside:avoid}
@@ -528,6 +543,7 @@ main{padding-bottom:calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom))}
   .tiles,.rows{grid-template-columns:repeat(4,minmax(0,1fr))}.sec.half .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .adm #appAdmin .card,#svcAdmin .card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 2.5rem}
   #appAdmin .card>:not(.app-li),#svcAdmin .card>:not(.app-li){grid-column:1/-1}
+  .adm #appAdmin .card.ord{display:block}
   #tab-me>.wrap:last-child{column-count:2;column-gap:3rem}
 }
 @media (min-width:960px) and (max-width:1199px){

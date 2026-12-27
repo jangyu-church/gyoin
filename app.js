@@ -71,7 +71,19 @@
   }
   let BANNER = okBanner(store.get('jjc_banner', null) || CFG.BANNER);
   let setLive = false;                                // 서버(Code.gs)가 앱 설정 저장을 아는 새 판인지
-  function setSettings(o) { setLive = true; BANNER = okBanner(o.banner || CFG.BANNER); store.set('jjc_banner', BANNER); }
+  /* 앱 순서: 「앱 관리 → 순서 바꾸기」에서 정함. 묶음 이름 → 앱 번호(id) 목록. 목록에 없는 앱(나중에 넣은 앱)은 그 묶음 맨 끝에 */
+  function okOrder(o) {
+    const out = {};
+    Object.keys(o && typeof o === 'object' ? o : {}).forEach(k => {
+      if (/^[a-z]{2,20}$/.test(k) && Array.isArray(o[k])) out[k] = o[k].filter(x => typeof x === 'string' && /^[a-z0-9][a-z0-9-]{1,40}$/.test(x)).slice(0, 100);
+    });
+    return out;
+  }
+  let ORDER = okOrder(store.get('jjc_order', null));
+  function setSettings(o) {
+    setLive = true; BANNER = okBanner(o.banner || CFG.BANNER); store.set('jjc_banner', BANNER);
+    ORDER = okOrder(o.apporder); store.set('jjc_order', ORDER);
+  }
   const dayMs = d => Date.parse(d + 'T00:00:00+09:00');
   function bannerNow() {
     const id = BANNER.pick, now = Date.now(); if (!id) return null;
@@ -220,7 +232,12 @@
   // apps.json 의 move: 시트에 적힌 묶음(from) 대신 다른 묶음(to)에 보여 줄 앱
   const moveOf = (base, id) => ((base && base.move) || []).find(m => m.id === id);
   const sheetSection = (id, place) => { const m = moveOf(BASE, id); return m && m.to === place ? m.from : place; };   // 시트에는 원래 묶음 이름으로 저장
-  function mergeApps(base, rows, admin) {
+  function inOrder(list, ids) {
+    if (!ids || !ids.length) return list;
+    const at = a => { const i = ids.indexOf(a.id); return i < 0 ? 1e6 : i; };
+    return list.map((a, i) => [a, i]).sort((x, y) => at(x[0]) - at(y[0]) || x[1] - y[1]).map(x => x[0]);
+  }
+  function mergeApps(base, rows, admin, order = ORDER) {
     const out = JSON.parse(JSON.stringify(base || { sections: [], staff: { items: [] } }));
     out.sections = out.sections || []; out.staff = out.staff || { items: [] }; out.staff.items = out.staff.items || [];
     const locate = id => {
@@ -257,6 +274,8 @@
       }
       placeItem(f, r);
     });
+    out.sections.forEach(s => { s.items = inOrder(s.items, order[s.id]); });
+    if (order.staff || order.pastor) out.staff.items = inOrder(out.staff.items.filter(a => a.role === 'pastor'), order.pastor).concat(inOrder(out.staff.items.filter(a => a.role !== 'pastor'), order.staff));
     return out;
   }
   function isPic(v) { return typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v); }
@@ -346,9 +365,10 @@
       if (!d || !d.ok || !Array.isArray(d.items)) return;
       sheetAt = Date.now();
       if (Array.isArray(d.services) && d.sv >= 3) { setServices(d.services); renderSvcAdmin(); }
+      const ord = JSON.stringify(ORDER);
       if (d.settings && typeof d.settings === 'object') setSettings(d.settings);
       renderBanAdmin(); tickHome();
-      const same = JSON.stringify(d.items) === JSON.stringify(SHEET_ROWS);
+      const same = JSON.stringify(d.items) === JSON.stringify(SHEET_ROWS) && ord === JSON.stringify(ORDER);
       SHEET_ROWS = d.items;
       store.set('jjc_apps_cache', d.items.filter(x => !x.target || x.target === 'all'));
       if (force || !same) { APPS = mergeApps(BASE, SHEET_ROWS); if (profile && !$('main').hidden) { renderHome(); renderStaff(); } }
@@ -507,9 +527,10 @@
   /* ---------- 사역자 탭 ---------- */
   // 권한: 'staff'(사역자) 또는 'pastor'(목회자 — 사역자용도 모두 보임). 앱을 닫으면 다시 잠깁니다.
   function role() { try { const r = sessionStorage.getItem('jjc_staff'); return r === 'staff' || r === 'pastor' ? r : ''; } catch (e) { return ''; } }
-  function renderStaff() {
+  function renderStaff(keep) {
     const r = role();
     $('staffLock').hidden = !!r; $('staffBody').hidden = !r;
+    if (r !== 'pastor') ordDraft = null;
     if (!r) return;
     const st = APPS.staff;
     const list = l => l.filter(isOpen).map(a => cardHtml(a, 'row')).join('');
@@ -523,7 +544,7 @@
       zone('사역자·목자', '', (rows(staffList) || '<p class="muted">아직 열린 앱이 없어요.</p>') + '<div id="summaryBox"></div>') +
       (r === 'pastor' ? '<section class="zone adm"><div id="banAdmin"></div></section><section class="zone adm"><div id="svcAdmin"></div></section><section class="zone adm"><div id="appAdmin"></div>' + (CFG.CARD_VERIFY ? '<div id="cardAdmin"></div>' : '') + '</section>' : '');
     fitText();
-    if (r === 'pastor') { renderBanAdmin(); renderSvcAdmin(); loadAppAdmin(); }
+    if (r === 'pastor') { renderBanAdmin(); renderSvcAdmin(); if (keep === true) renderAppAdmin(); else loadAppAdmin(); }
     if (r === 'pastor' && CFG.CARD_VERIFY) loadCardAdmin();
   }
   async function showSummary() {
@@ -887,8 +908,8 @@
   const SEC_NAME = { worship: '예배 · 말씀', grow: '교육 · 동아리', season: '절기 · 전도', office: '교회 사무 · 신청', etc: '기타', staff: '사역자·목자', pastor: '목회자 전용' };
   let appForm = null;   // {id, builtin, place}
   const inBase = id => !!(BASE && (BASE.sections.some(s => s.items.some(a => a.id === id)) || BASE.staff.items.some(a => a.id === id)));
-  function adminView() {
-    const out = mergeApps(BASE, ADMIN_ROWS, true);
+  function adminView(order) {
+    const out = mergeApps(BASE, ADMIN_ROWS, true, order);
     const groups = out.sections.map(s => ({ key: s.id, items: s.items }))
       .concat([{ key: 'staff', items: out.staff.items.filter(a => a.role !== 'pastor') }, { key: 'pastor', items: out.staff.items.filter(a => a.role === 'pastor') }]);
     return groups;
@@ -926,8 +947,50 @@
       renderAppAdmin();
     } catch (e) { box.innerHTML = '<div class="card"><h2>앱 관리</h2><p class="err">불러오지 못했어요. ' + esc(netMsg(e)) + '</p><button type="button" class="btn" data-app-op="reload">다시 불러오기</button></div>'; }
   }
+  /* 순서 바꾸기: 화살표로 옮겨 보고 「저장」을 눌러야 교인 화면에 적용됨 */
+  let ordDraft = null, ordMoved = '';                  // { 묶음: [앱 번호, …] } · 방금 옮긴 앱
+  const orderOf = v => { const o = {}; v.forEach(g => { o[g.key] = g.items.map(a => a.id); }); return o; };
+  function renderOrder(box) {
+    const li = (a, g, i, n) => {
+      const b = (op, t, off) => '<button type="button" class="ord-b ' + op + '" data-app-op="ord-' + op + '" data-g="' + esc(g) + '" data-id="' + esc(a.id) + '" aria-label="' + esc(a.title) + ' ' + t + '"' + (off ? ' disabled' : '') + '>' + svg('go') + '</button>';
+      const tag = a._hidden ? '<span class="tag off">숨김</span>' : !isOpen(a) ? '<span class="tag wait">기간 아님</span>' : '';
+      return '<li class="' + (tag ? 'off' : '') + (ordMoved === a.id ? ' moved' : '') + '">' + iconHtml(a) + '<span class="nm">' + esc(a.title) + tag + '</span>' + (n > 1 ? b('up', '위로', !i) + b('down', '아래로', i === n - 1) : '') + '</li>';
+    };
+    box.innerHTML = '<div class="card ord"><h2>앱 순서 바꾸기</h2><p class="muted small">화살표를 누르면 한 칸씩 움직여요. 다 고치고 <b>저장</b>을 누르면 모든 교인 화면이 이 순서로 바뀌어요.</p>' +
+      adminView(ordDraft).filter(g => g.items.length).map(g => '<h3 class="sub-h">' + esc(SEC_NAME[g.key] || g.key) + '</h3><ul class="ord-l">' + g.items.map((a, i) => li(a, g.key, i, g.items.length)).join('') + '</ul>').join('') +
+      '<button type="button" class="link" data-app-op="ord-reset">처음 순서로 되돌리기</button>' +
+      '<div class="ord-save"><button type="button" class="btn" data-app-op="ord-cancel">취소</button><button type="button" class="btn primary" data-app-op="ord-save">저장</button></div></div>';
+  }
+  async function orderOp(op, btn) {
+    const box = $('appAdmin'), top = () => box.scrollIntoView({ block: 'start' });
+    if (op === 'ord-open') {
+      if (!setLive) { btn.disabled = true; await refreshSheetApps(); }        // 저장된 순서를 먼저 받아 온 뒤에 고침
+      if (!setLive) { btn.disabled = false; toast('인터넷 연결을 확인한 뒤 다시 해 주세요'); return; }
+      ordDraft = orderOf(adminView()); ordMoved = ''; renderAppAdmin(); top();
+    } else if (op === 'ord-cancel') { ordDraft = null; renderAppAdmin(); top(); }
+    else if (op === 'ord-reset') { ordDraft = orderOf(adminView({})); ordMoved = ''; renderAppAdmin(); top(); toast('처음 순서로 놓았어요. 저장을 눌러야 바뀌어요'); }
+    else if (op === 'ord-save') {
+      box.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      const first = orderOf(adminView({})), value = {};
+      Object.keys(ordDraft).forEach(k => { if (JSON.stringify(ordDraft[k]) !== JSON.stringify(first[k])) value[k] = ordDraft[k]; });   // 바꾼 묶음만 저장
+      try {
+        const d = await gasPost({ pin: pinNow(), action: 'setting_save', key: 'apporder', value });
+        if (!d.ok) throw new Error(d.error || '실패');
+        setSettings(d.settings || {}); ordDraft = null; APPS = mergeApps(BASE, SHEET_ROWS);
+        renderHome(); renderStaff(true); $('appAdmin').scrollIntoView({ block: 'start' }); toast('앱 순서를 바꿨어요');
+      } catch (e) { toast('저장하지 못했어요. ' + svcWhy(e)); renderAppAdmin(); }
+    } else {
+      const id = btn.dataset.id, l = ordDraft[btn.dataset.g], i = l.indexOf(id), j = i + (op === 'ord-up' ? -1 : 1), y = btn.getBoundingClientRect().top;
+      if (i < 0 || j < 0 || j >= l.length) return;
+      l[i] = l[j]; l[j] = id; ordMoved = id; renderAppAdmin();
+      const same = [...box.querySelectorAll('.ord-b')].filter(b => b.dataset.id === id), nb = same.find(b => b.dataset.appOp === op);
+      window.scrollBy({ top: nb.getBoundingClientRect().top - y, behavior: 'instant' });       // 옮긴 앱의 화살표가 손가락 아래 그대로 있게
+      (nb.disabled ? same.find(b => !b.disabled) : nb).focus({ preventScroll: true });
+    }
+  }
   function renderAppAdmin() {
     const box = $('appAdmin'); if (!box) return;
+    if (ordDraft) { renderOrder(box); return; }
     const li = a => {
       const plain = !!(a.special || a.options);
       const showNow = a._hidden || ('open' in a && !a.open);
@@ -942,7 +1005,7 @@
     };
     box.innerHTML = '<div class="card"><h2>앱 관리</h2>' +
       '<p class="muted small" style="margin:-4px 0 10px">교인 홈에 보이는 앱을 여기서 바로 추가하고 고칠 수 있어요. 저장하면 성도님들 폰에도 곧 나타납니다.</p>' +
-      '<button type="button" class="btn primary big" data-app-op="new" style="margin-top:0">＋ 새 앱 추가</button>' +
+      '<button type="button" class="btn primary big" data-app-op="new" style="margin-top:0">＋ 새 앱 추가</button><button type="button" class="btn big" data-app-op="ord-open">순서 바꾸기</button>' +
       adminView().filter(g => g.items.length).map(g => '<div class="sub-h">' + esc(SEC_NAME[g.key] || g.key) + '</div>' + g.items.map(li).join('')).join('') + '</div>';
   }
   let afPic = '';
@@ -1013,6 +1076,7 @@
     const op = btn.dataset.appOp, id = btn.dataset.id;
     if (op === 'reload') { loadAppAdmin(); return; }
     if (op === 'new') { openAppForm(null); return; }
+    if (/^ord-/.test(op)) { orderOp(op, btn); return; }
     const it = findAdminItem(id); if (!it) return;
     if (op === 'edit') { openAppForm(it.a, it.place); return; }
     btn.disabled = true;
