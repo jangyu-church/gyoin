@@ -472,7 +472,7 @@
     l.map(e => { const box = e.id === 'helloMsg' ? e.parentNode : e; return [e, box.clientWidth, e.scrollWidth, parseFloat(getComputedStyle(e).fontSize)]; }).forEach(([e, w, need, fs]) => {
       if (!w || need <= w) return;
       if (e.id === 'helloMsg' && need > w * 1.16) return e.classList.add('two');      // 인사말이 아주 길거나 글자를 크게 해 둔 경우만 두 줄
-      const k = Math.floor(w / need * 98) / 100, min = e.id === 'photoNote' ? .6 : e.id === 'meTitle' || e.id === 'helloWho' ? .7 : e.id !== 'nxName' ? .78 : innerWidth >= 960 ? .36 : .5;
+      const k = Math.floor(w / need * 98) / 100, min = e.id === 'photoNote' ? .6 : e.id === 'meTitle' || e.id === 'helloWho' ? .7 : e.id !== 'nxName' ? .78 : .5;
       e.style.fontSize = Math.max(min, k) * fs + 'px';
       if (k < min && (getSize() !== 'm' || e.id)) { e.style.fontSize = ''; e.classList.add('two'); }       // 글자를 크게 해 둔 폰은 자르지 말고 두 줄로
     });
