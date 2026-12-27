@@ -45,7 +45,7 @@ window.JJC_CONFIG = {
   BANNER: null,
   SERVICES: [      // dow: 0=주일 1=월 … 6=토, start=시작, from~to=출석 받는 시간, rest: true=방학 중, quiet: true=첫 화면 「다음 예배」에 안내 안 함(출석은 받음), nth: [1]=매월 첫째(9=마지막)
     { id: "sun1", name: "주일 1부",      dow: [0],                start: "08:50", from: "08:00", to: "10:15", place: "은혜홀" },
-    { id: "sun2", name: "주일 2부",      dow: [0],                start: "10:40", from: "10:15", to: "13:00", place: "은혜홀" },
+    { id: "sun2", name: "주일 2부",      dow: [0],                start: "10:45", from: "10:15", to: "13:00", place: "은혜홀" },
     { id: "sun3", name: "주일 오후찬양", dow: [0],                start: "14:00", from: "13:00", to: "16:00", place: "은혜홀" },
     { id: "wed",  name: "수요예배",      dow: [3],                start: "19:30", from: "18:30", to: "21:30", place: "은혜홀" },
     { id: "fri",  name: "금향로기도회",  dow: [5],                start: "21:00", from: "20:00", to: "24:00", place: "은혜홀", rest: true },

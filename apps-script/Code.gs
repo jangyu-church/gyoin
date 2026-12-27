@@ -18,7 +18,7 @@ var LOCATIONS = { main_hall: '은혜홀', faith_hall: '믿음홀' };
 // quiet: 첫 화면 「다음 예배」에 안내하지 않음(출석은 그대로 받음)
 var SERVICES = [
   { id: 'sun1',  name: '주일 1부',      dow: [0], start: '08:50', from: '08:00', to: '10:15', place: '은혜홀' },
-  { id: 'sun2',  name: '주일 2부',      dow: [0], start: '10:40', from: '10:15', to: '13:00', place: '은혜홀' },
+  { id: 'sun2',  name: '주일 2부',      dow: [0], start: '10:45', from: '10:15', to: '13:00', place: '은혜홀' },
   { id: 'sun3',  name: '주일 오후찬양', dow: [0], start: '14:00', from: '13:00', to: '16:00', place: '은혜홀' },
   { id: 'wed',   name: '수요예배',      dow: [3], start: '19:30', from: '18:30', to: '21:30', place: '은혜홀' },
   { id: 'fri',   name: '금향로기도회',  dow: [5], start: '21:00', from: '20:00', to: '24:00', place: '은혜홀', rest: true },
@@ -515,13 +515,13 @@ function servicesSheet_() {
 function blank_(sh, col) { return String(sh.getRange(1, col, 1, 1).getDisplayValues()[0][0]).trim() === ''; }
 function oldTab_(sh) { return blank_(sh, 15); }                          // '첫 화면 안내' 칸이 없는 옛 탭
 function noNth_(sh) { return blank_(sh, 13); }                           // '매월 몇째' 칸도 없는 더 옛 탭
-// 처음 기본값 그대로인 줄만 고칩니다: 주일 2부 10:40, 새벽기도회 월~금, 업드림기도회(매월 첫째 토요일) 추가. 새벽기도회는 첫 화면 안내에서 뺌
+// 처음 기본값 그대로인 줄만 고칩니다: 주일 2부 10:45, 새벽기도회 월~금, 업드림기도회(매월 첫째 토요일) 추가. 새벽기도회는 첫 화면 안내에서 뺌
 function upgradeRows_(rows, noNth) {
   var out = rows.map(function (r) {
     r = r.slice();
     if (r[0] === 'dawn' && !r[14]) r[14] = '안 함';
     if (!noNth) return r;
-    if (r[0] === 'sun2' && time_(r[4]) === '10:50') r[4] = '10:40';
+    if (r[0] === 'sun2' && time_(r[4]) === '10:50') r[4] = '10:45';
     if (r[0] === 'dawn' && r[2] === '월,화,수,목,금,토') r[2] = '월,화,수,목,금';
     return r;
   });
