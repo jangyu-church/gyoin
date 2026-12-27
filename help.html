@@ -8,7 +8,7 @@
 <meta property="og:title" content="장유중앙교회 교인앱 사용법">
 <meta property="og:description" content="설치부터 QR 출석까지, 그림으로 쉽게 봅니다">
 <meta property="og:image" content="https://jangyu-church.github.io/gyoin/icons/icon-512.png">
-<meta name="theme-color" content="#6A0A60">
+<meta name="theme-color" content="#3B8DE0">
 <meta name="format-detection" content="telephone=no">
 <link rel="icon" href="icons/icon-192.png">
 <script>
@@ -81,6 +81,7 @@ details p{padding:0 0 .75rem;font-size:1.0625rem}
   .top-h .wrap{padding-top:3rem;padding-bottom:3rem}.top-h h1{font-size:3rem}.top-h p{max-width:none}
   .top-h .disc{width:24rem;height:24rem;right:-6rem;top:-9rem}
   .toc{grid-template-columns:repeat(5,minmax(0,1fr))}.toc a{flex-direction:column;justify-content:center;gap:.375rem;padding:.875rem .25rem}
+  :root[data-size] .toc{grid-template-columns:repeat(3,minmax(0,1fr))}
   main section{padding-top:4rem}
   .step{display:grid;grid-template-columns:19rem minmax(0,1fr);gap:2rem;align-items:center}.step ol{margin:0}
   .two{max-width:38rem}
@@ -92,7 +93,7 @@ details p{padding:0 0 .75rem;font-size:1.0625rem}
   .wrap{max-width:none}.step,.two,.tip,.lead,details{break-inside:avoid}h2,h3,.lead{break-after:avoid}#qr,#me,#card,#size,#faq{break-before:page}
   .step{display:grid;grid-template-columns:6.5cm minmax(0,1fr);gap:.6cm;align-items:center;margin-top:.5cm}.step ol{margin:0}
   figure img{max-height:11cm;width:auto;max-width:100%}.two{max-width:12cm}
-  main section{padding-top:.9cm}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  main section{padding-top:.9cm}summary{min-height:0;padding:.4rem 0 .25rem}details p{padding-bottom:.4rem}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
 </style>
 </head>
@@ -120,7 +121,7 @@ details p{padding:0 0 .75rem;font-size:1.0625rem}
 </div></header>
 
 <main class="wrap" id="toc">
-    <nav class="toc" aria-label="차례"><a href="#install"><i>1</i>홈 화면에 설치</a><a href="#join"><i>2</i>처음 등록</a><a href="#home"><i>3</i>첫 화면 보기</a><a href="#qr"><i>4</i>QR 출석</a><a href="#family"><i>5</i>가족과 함께 출석</a><a href="#me"><i>6</i>내 사진과 직분</a><a href="#card"><i>7</i>교인 카드</a><a href="#size"><i>8</i>글자 크게 보기</a><a href="#apps"><i>9</i>교회 앱 열기</a><a href="#faq"><i>10</i>자주 묻는 질문</a></nav>
+    <nav class="toc" aria-label="차례"><a href="#install"><i>1</i>홈 화면에 설치</a><a href="#join"><i>2</i>처음 등록</a><a href="#home"><i>3</i>첫 화면 보기</a><a href="#qr"><i>4</i>QR 출석</a><a href="#family"><i>5</i>가족과 함께 출석</a><a href="#me"><i>6</i>내 사진과 직분</a><a href="#card"><i>7</i>교인 카드</a><a href="#size"><i>8</i>글자 크게 보기</a><a href="#apps"><i>9</i>교회 앱 열기</a><a href="#faq"><i>10</i>자주 묻는 질문</a></nav>
 
     <section id="install">
       <h2><i>1</i>홈 화면에 설치</h2>
@@ -128,8 +129,8 @@ details p{padding:0 0 .75rem;font-size:1.0625rem}
       <div class="pick" role="group" aria-label="내 폰 고르기"><button type="button" data-ph="and">갤럭시</button><button type="button" data-ph="ios">아이폰</button></div>
       <div class="ph" id="ph-and">
         <h3>갤럭시 (안드로이드 폰)</h3>
-      <div class="step"><figure><img src="icons/help/kakao.webp" width="720" height="598" loading="lazy" alt="카카오톡 안에서 보이는 설치 안내 창. 크롬으로 열기 단추에 1번 표시"></figure><ol><li class="p"><div><b>카카오톡에서 주소를 눌러 들어오셨다면</b> 먼저 크롬으로 옮겨야 합니다.</div></li><li><i class="n">1</i><div>화면의 파란 띠에서 <b class="k">열기</b>를 누르고, 이 창이 나오면 <b class="k">크롬으로 열기</b>를 누릅니다.</div></li></ol></div>
-      <div class="step"><figure><img src="icons/help/band.webp" width="720" height="388" loading="lazy" alt="홈 화면에 설치 띠. 설치 단추에 1번 표시"></figure><ol><li><i class="n">1</i><div>크롬에서 앱이 열리면 파란 띠의 <b class="k">설치</b>를 누릅니다.</div></li><li class="p"><div>띠가 안 보이면 아래쪽 [내 정보]의 <span class="nb">‘홈 화면에 설치’를</span> 보세요.</div></li></ol></div>
+      <div class="step"><figure><img src="icons/help/kakao.webp" width="720" height="598" loading="lazy" alt="카카오톡 안에서 보이는 설치 안내 창. 크롬으로 열기 단추에 1번 표시"></figure><ol><li class="p"><div><b>카카오톡에서 주소를 눌러 들어오셨다면</b> 먼저 크롬으로 옮겨야 합니다.</div></li><li><i class="n">1</i><div>화면의 <b class="nb">‘카톡 밖에서 열기’</b> 띠에서 <b class="k">열기</b>를 누르고, 이 창이 나오면 <b class="k">크롬으로 열기</b>를 누릅니다.</div></li></ol></div>
+      <div class="step"><figure><img src="icons/help/band.webp" width="720" height="388" loading="lazy" alt="홈 화면에 설치 띠. 설치 단추에 1번 표시"></figure><ol><li><i class="n">1</i><div>크롬에서 앱이 열리면 <b class="nb">‘홈 화면에 설치’</b> 띠의 <b class="k">설치</b>를 누릅니다.</div></li><li class="p"><div>띠가 안 보이면 아래쪽 [내 정보]의 <span class="nb">‘홈 화면에 설치’를</span> 보세요.</div></li></ol></div>
       <div class="step"><figure><img src="icons/help/m-install.webp" width="720" height="500" loading="lazy" alt="폰이 물어보는 앱 설치 창. 설치 글자에 2번 표시"><figcaption>폰마다 모양이 조금 다를 수 있어요</figcaption></figure><ol><li><i class="n">2</i><div>폰이 “설치할까요?” 하고 물으면 <b class="k">설치</b>를 누릅니다.</div></li></ol></div>
       <div class="step"><figure><img src="icons/help/m-home.webp" width="720" height="472" loading="lazy" alt="폰 첫 화면에 생긴 장유중앙교회 그림"></figure><ol><li class="p"><div>폰 첫 화면에 <b>장유중앙교회</b> 그림이 생기면 끝! 이제 이 그림을 눌러 여세요.</div></li></ol></div>
       <p class="tip"><b>삼성 인터넷으로 여셨다면</b> 아래쪽 <span class="nb">메뉴(≡)</span> → 현재 페이지 추가 → 홈 화면 → 추가 차례로 누르세요.</p>
@@ -154,16 +155,18 @@ details p{padding:0 0 .75rem;font-size:1.0625rem}
 
     <section id="home">
       <h2><i>3</i>첫 화면 보기</h2>
-      <p class="lead">앱을 열면 맨 처음 나오는 화면입니다.</p>
-      <div class="step"><figure><img src="icons/help/home.webp" width="720" height="1520" loading="lazy" alt="첫 화면. 1번부터 7번까지 번호 표시"></figure><ol><li><i class="n">1</i><div><b>내 이름</b>과 인사말</div></li><li><i class="n">2</i><div><b>다음 예배</b>의 이름, 시간, 장소</div></li><li><i class="n">3</i><div><b>QR 출석 체크</b> 예배 출석할 때 누릅니다.</div></li><li><i class="n">4</i><div><b>교인 카드</b> 내 카드를 봅니다.</div></li><li><i class="n">5</i><div><b>화면 설정</b> 글자 크기와 색을 바꿉니다.</div></li><li><i class="n">6</i><div><b>교회 앱들</b> 주보, 말씀, 유튜브 등. 아래로 밀면 더 있어요.</div></li><li><i class="n">7</i><div><b>아래 메뉴</b> 홈, QR 출석, <span class="nb">사역자·목자</span>, 내 정보</div></li></ol></div>
-      <p class="tip">특별한 예배나 행사가 있을 때는 2번 자리에 <b>며칠 남았는지</b>가 나옵니다. 알려 드릴 일정이 있으면 <b>이번 주 교회 일정</b>과 예배 변경 안내도 첫 화면에 보입니다.</p>
+      <p class="lead">앱을 열면 맨 처음 나오는 화면입니다. 맨 위에 우리 교회 그림이 보여요.</p>
+      <div class="step"><figure><img src="icons/help/home.webp" width="720" height="1700" loading="lazy" alt="맨 위에 교회 전경 그림이 있는 첫 화면. 1번부터 7번까지 번호 표시"></figure><ol><li><i class="n">1</i><div><b>내 이름</b>과 인사말</div></li><li><i class="n">2</i><div><b>다음 예배</b>의 이름, 시간, 장소</div></li><li><i class="n">3</i><div><b>QR 출석 체크</b> 예배 출석할 때 누릅니다.</div></li><li><i class="n">4</i><div><b>교인 카드</b> 내 카드를 봅니다.</div></li><li><i class="n">5</i><div><b>화면 설정</b> 글자 크기와 색을 바꿉니다.</div></li><li><i class="n">6</i><div><b>교회 앱들</b> 주보, 말씀, 유튜브 등. 아래로 밀면 더 있어요.</div></li><li><i class="n">7</i><div><b>아래 메뉴</b> 홈, QR 출석, <span class="nb">사역자·목자</span>, 내 정보</div></li></ol></div>
+      <h3>특별한 예배나 행사가 있을 때</h3>
+      <div class="step"><figure><img src="icons/help/event.webp" width="720" height="496" loading="lazy" alt="첫 화면에 나온 송구영신예배 안내. 이름과 날짜 1번, 남은 시간 2번"></figure><ol><li><i class="n">1</i><div>‘다음 예배’ 자리에 그 <b>이름과 날짜</b>가 크게 나옵니다. 가장 가까운 예배는 아래에 작은 글로 나와요.</div></li><li><i class="n">2</i><div><b>남은 시간</b>이 함께 나올 때도 있어요. 교회에서 켜 두었을 때만 보입니다.</div></li></ol></div>
+      <p class="tip">알려 드릴 일정이 있으면 <b>이번 주 교회 일정</b>과 예배 변경 안내도 첫 화면에 보입니다.</p>
       <p class="tip">‘<span class="nb">사역자·목자</span>’는 맡은 분만 쓰는 곳이라 비밀번호가 필요해요.</p>
     </section>
 
     <section id="qr">
       <h2><i>4</i>QR 출석</h2>
       <p class="lead">예배실에 붙은 QR 그림을 앱으로 비추면 출석이 됩니다.</p>
-      <div class="step"><figure><img src="icons/help/scan1.webp" width="720" height="844" loading="lazy" alt="첫 화면의 QR 출석 체크 단추에 1번 표시"></figure><ol><li><i class="n">1</i><div>첫 화면에서 <b class="k">QR 출석 체크</b>를 누릅니다. 아래 메뉴의 [QR 출석]을 눌러도 같아요.</div></li></ol></div>
+      <div class="step"><figure><img src="icons/help/scan1.webp" width="720" height="624" loading="lazy" alt="첫 화면의 QR 출석 체크 단추에 1번 표시"></figure><ol><li><i class="n">1</i><div>첫 화면에서 <b class="k">QR 출석 체크</b>를 누릅니다. 아래 메뉴의 [QR 출석]을 눌러도 같아요.</div></li></ol></div>
       <div class="step"><figure><img src="icons/help/m-camera.webp" width="720" height="600" loading="lazy" alt="폰이 카메라를 써도 되는지 묻는 창. 앱 사용 중에만 허용에 2번 표시"><figcaption>폰마다 모양이 조금 다를 수 있어요</figcaption></figure><ol><li><i class="n">2</i><div>처음 한 번, 카메라를 써도 되는지 폰이 묻습니다. <b class="k">앱 사용 중에만 허용</b>을 누르세요. 아이폰은 <b class="k">허용</b>입니다.</div></li></ol></div>
       <div class="step"><figure><img src="icons/help/scan2.webp" width="720" height="918" loading="lazy" alt="카메라 화면의 네모 안에 예배 출석 QR이 들어온 모습. 3번 표시"></figure><ol><li><i class="n">3</i><div>예배실에 붙은 <b>QR 그림을 네모 안에</b> 맞춥니다. 단추를 누르지 않아도 저절로 찍힙니다.</div></li></ol></div>
       <div class="step"><figure><img src="icons/help/done.webp" width="720" height="972" loading="lazy" alt="출석 완료 화면. 오늘의 모바일 주보 보기 단추에 4번 표시"></figure><ol><li class="p"><div><b>“출석 완료!”</b>가 나오면 끝났습니다.</div></li><li><i class="n">4</i><div>이어서 <b class="k">오늘의 모바일 주보</b>를 바로 볼 수 있어요.</div></li></ol></div>
@@ -196,8 +199,8 @@ details p{padding:0 0 .75rem;font-size:1.0625rem}
     <section id="size">
       <h2><i>8</i>글자 크게 보기</h2>
       <p class="lead">첫 화면 오른쪽 위의 [화면 설정]을 누릅니다. 누르는 대로 바로 바뀌어요.</p>
-      <div class="step"><figure><img src="icons/help/theme.webp" width="720" height="1184" loading="lazy" alt="화면 설정 창. 글자 크기 1번, 화면 밝기 2번, 색 3번"></figure><ol><li><i class="n">1</i><div><b>글자 크기</b> 보통, 크게, 아주 크게</div></li><li><i class="n">2</i><div><b>화면 밝기</b> 밤에 눈이 부시면 ‘어둡게’</div></li><li><i class="n">3</i><div><b>색</b> 교회 절기에 맞춰 저절로 바뀌는 「절기 따라」, 또는 마음에 드는 색</div></li></ol></div>
-      <div class="two"><figure><img src="icons/help/big-m.webp" width="720" height="1120" loading="lazy" alt="글자 크기 보통일 때의 첫 화면"><figcaption>보통</figcaption></figure><figure><img src="icons/help/big-xl.webp" width="720" height="1120" loading="lazy" alt="글자 크기를 아주 크게 했을 때의 첫 화면"><figcaption>아주 크게</figcaption></figure></div>
+      <div class="step"><figure><img src="icons/help/theme.webp" width="720" height="1184" loading="lazy" alt="화면 설정 창. 글자 크기 1번, 화면 밝기 2번, 색 3번"></figure><ol><li><i class="n">1</i><div><b>글자 크기</b> 보통, 크게, 아주 크게</div></li><li><i class="n">2</i><div><b>화면 밝기</b> 밤에 눈이 부시면 ‘어둡게’</div></li><li><i class="n">3</i><div><b>색</b> 처음 색은 ‘등불’입니다. ‘절기 따라’를 고르면 대림절은 보라, 성탄절은 금색처럼 교회 절기에 맞춰 저절로 바뀌어요.</div></li></ol></div>
+      <div class="two"><figure><img src="icons/help/big-m.webp" width="720" height="1520" loading="lazy" alt="글자 크기 보통일 때의 첫 화면"><figcaption>보통</figcaption></figure><figure><img src="icons/help/big-xl.webp" width="720" height="1520" loading="lazy" alt="글자 크기를 아주 크게 했을 때의 첫 화면"><figcaption>아주 크게</figcaption></figure></div>
     </section>
 
     <section id="apps">
@@ -217,6 +220,7 @@ details p{padding:0 0 .75rem;font-size:1.0625rem}
         <details><summary>“이미 출석했어요”라고 나와요</summary><p>벌써 출석이 된 것이니 그대로 두시면 됩니다.</p></details>
         <details><summary>“교회 출석 QR이 아니에요”라고 나와요</summary><p>주보나 헌금 안내 같은 다른 QR을 비춘 것입니다. 예배실에 붙은 <b>출석 QR</b>을 비춰 주세요.</p></details>
         <details><summary>폰을 새로 바꿨어요</summary><p>새 폰에서 설치와 등록을 한 번 더 하시면 됩니다. 사진과 가족 이름은 폰에만 저장되므로 다시 넣어 주세요.</p></details>
+        <details><summary>앱 색이 예전과 달라졌어요</summary><p>앱의 처음 색이 파랑과 노랑의 ‘등불’로 바뀌었어요. 다른 색이 좋으시면 첫 화면 오른쪽 위의 <b>화면 설정</b>에서 고르시면 됩니다.</p><p>‘절기 따라’를 고르셨다면 교회 절기가 바뀔 때 색도 저절로 바뀝니다.</p></details>
         <details><summary>예전 화면이 그대로 보여요</summary><p>앱을 완전히 닫았다가 다시 여세요. 한두 번 열고 닫으면 새 화면으로 바뀝니다.</p></details>
         <details><summary>홈 화면의 교회 그림이 없어졌어요</summary><p>폰의 전체 앱 목록에서 ‘장유중앙교회’를 찾아보시고, 없으면 <a href="#install">설치</a>를 다시 해 주세요.</p></details>
         <details><summary>폰을 다른 사람에게 줄 거예요</summary><p>[내 정보] 맨 아래의 <b>이 폰의 내 정보 지우기</b>를 누르면 이름과 사진이 이 폰에서 지워집니다. 이미 한 출석 기록은 그대로 있어요.</p></details>
@@ -233,6 +237,8 @@ details p{padding:0 0 .75rem;font-size:1.0625rem}
 (function(){
   var D=document,$=function(i){return D.getElementById(i)},ua=navigator.userAgent;
   D.documentElement.classList.add('js');
+  // 폰 맨 위 시계 자리도 고른 색으로
+  var bar=function(){var h=getComputedStyle(D.documentElement).getPropertyValue('--hero').trim();if(h)D.querySelector('meta[name="theme-color"]').content=h};bar();addEventListener('load',bar);
   // 내 폰에 맞는 설치 방법을 먼저 보여 줌
   function pick(k){D.querySelectorAll('.pick button').forEach(function(b){var on=b.dataset.ph===k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('ph-and').hidden=k!=='and';$('ph-ios').hidden=k!=='ios'}
   D.querySelectorAll('.pick button').forEach(function(b){b.onclick=function(){pick(b.dataset.ph)}});
