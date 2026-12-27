@@ -263,6 +263,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-
 #svcAdmin .app-ops{margin-left:0}
 #svcAdmin .btn.big{margin-top:.875rem}
 .svc-add{margin-top:1rem}
+.cd-h{margin:1.5rem 0 .25rem;font-size:1.125rem}.cd-set{margin-top:.75rem}
 .sv-note{margin:0 0 .5rem}
 .dow{border:0;margin:0 0 1.125rem;padding:0;min-width:0}
 .dow legend{padding:0;font-weight:600;color:var(--muted);font-size:1rem}

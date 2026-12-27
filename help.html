@@ -15,7 +15,7 @@
 /* 앱에서 고른 화면 밝기 · 색 · 글자 크기를 그대로 따라갑니다 */
 try{(function(d,s){var g=function(k){var v=s.getItem(k);return v?v.replace(/"/g,''):v},t=g('jjc_theme'),c=g('jjc_color'),z=g('jjc_size');
 if(t==='light'||t==='dark')d.setAttribute('data-theme',t);
-if(!c||c==='season')c=g('jjc_tone');
+if(!/^(season|plum|lamp|sky|forest|sunset)$/.test(c))c='lamp';if(c==='season')c=g('jjc_tone');
 if(c==='lamp'||c==='sky'||c==='forest'||c==='sunset'||/^s-(vio|gold|red|grn)$/.test(c))d.setAttribute('data-color',c);
 if(z==='l'||z==='xl')d.setAttribute('data-size',z);s.setItem('jjc_help_seen','1')})(document.documentElement,localStorage)}catch(e){}
 </script>

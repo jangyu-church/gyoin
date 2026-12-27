@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>장유중앙교회 교인앱</title>
 <meta name="description" content="QR 출석, 모바일 주보, 말씀 자료실, 교회 앱을 한곳에서 여는 장유중앙교회 교인앱">
-<meta name="theme-color" content="#6A0A60">
+<meta name="theme-color" content="#3B8DE0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,14 +18,14 @@
 /* 화면 모드 · 색 · 글자 크기를 화면이 그려지기 전에 적용 */
 try{(function(d,s){var t=s.getItem('jjc_theme'),c=s.getItem('jjc_color'),z=s.getItem('jjc_size');
 if(t==='light'||t==='dark')d.setAttribute('data-theme',t);
-if(!c||c==='season')c=s.getItem('jjc_tone');
+if(!/^(season|plum|lamp|sky|forest|sunset)$/.test(c))c='lamp';if(c==='season')c=s.getItem('jjc_tone');
 if(c==='lamp'||c==='sky'||c==='forest'||c==='sunset'||/^s-(vio|gold|red|grn)$/.test(c))d.setAttribute('data-color',c);
 if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,localStorage)}catch(e){}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <!-- 화면을 고쳐 올릴 때는 아래 세 곳의 ?v= 숫자만 같이 올리면 됩니다 (sw.js 등은 이 숫자를 따라갑니다) -->
-<link rel="stylesheet" href="app.css?v=20">
+<link rel="stylesheet" href="app.css?v=21">
 </head>
 <body>
 
@@ -490,7 +490,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
 
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="config.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="config.js?v=21"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

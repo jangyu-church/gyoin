@@ -65,7 +65,7 @@
   function okBanner(b) {
     b = b && typeof b === 'object' ? b : {};
     const txt = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
-    return { pick: EV_ID.test(b.pick || '') ? b.pick : '', events: (Array.isArray(b.events) ? b.events : []).slice(0, 20)
+    return { pick: EV_ID.test(b.pick || '') ? b.pick : '', cd: b.cd !== false, events: (Array.isArray(b.events) ? b.events : []).slice(0, 20)
       .filter(e => e && EV_ID.test(e.id || '') && txt(e.name, 20) && DAY.test(e.date || ''))
       .map(e => ({ id: e.id, name: txt(e.name, 20), date: e.date, dateTo: DAY.test(e.dateTo || '') && e.dateTo > e.date ? e.dateTo : '', start: HM.test(e.start || '') ? e.start : '', place: txt(e.place, 12) })) };
   }
@@ -141,9 +141,9 @@
   function paintBar() { const m = document.querySelector('meta[name="theme-color"]'); if (!m) return; const s = getComputedStyle(document.documentElement); m.content = s.getPropertyValue('--hero').trim() || '#6A0A60'; }
   function getTheme() { const t = raw.get('jjc_theme'); return t === 'light' || t === 'dark' ? t : 'auto'; }
   function applyTheme(t) { const v = t === 'auto' ? '' : t; raw.set('jjc_theme', v); setAttr('data-theme', v); paintBar(); }
-  // 색: 절기 따라(기본) · 교회색 · 등불(예전 앱) · 하늘 · 숲 · 노을 — 밝기와 따로 고릅니다
+  // 색: 절기 따라 · 교회색 · 등불(기본) · 하늘 · 숲 · 노을 — 밝기와 따로 고릅니다
   const COLOR_NAME = { season: '절기 따라', plum: '교회색', lamp: '등불', sky: '하늘', forest: '숲', sunset: '노을' };
-  function getColor() { const c = raw.get('jjc_color'); return COLOR_NAME[c] ? c : 'season'; }
+  function getColor() { const c = raw.get('jjc_color'); return COLOR_NAME[c] ? c : 'lamp'; }
   function applyColor(c) { raw.set('jjc_color', c); paintColor(); }
   // 절기 색: 대림·사순 보라, 성탄·부활 금색, 성령강림 빨강, 주현·창조 초록. 해마다 부활절을 계산해 날짜를 정합니다 (목회일정 앱과 같은 규칙)
   const HUE = { '주현절': 'grn', '사순절': 'vio', '부활절': 'gold', '성령강림절': 'red', '창조절': 'grn', '대림절': 'vio', '성탄절': 'gold' }, HUE_NAME = { vio: '보라', gold: '금색', red: '빨강', grn: '초록' };
@@ -428,7 +428,7 @@
       put('nxLabel', b.open ? '지금 출석할 수 있어요' : b.begun ? (b.to ? '지금 함께하고 있어요' : '오늘이에요') : b.kind);
       put('nxName', b.name);
       put('nxWhen', (b.begun && b.to ? koDate(b.to) + '까지' : day + (b.timed ? ' ' + clock(String(Math.floor(k.min / 60)).padStart(2, '0') + ':' + String(k.min % 60).padStart(2, '0')) : '')) + (b.place ? ' · ' + b.place : ''));
-      if (!b.begun) cdAt = b.start;
+      if (!b.begun && BANNER.cd) cdAt = b.start;         // 목회자가 카운트다운을 껐으면 이름과 날짜만
       $('cd').classList.toggle('days', !b.timed);
       if (n && n.s.id !== b.id) more = (n.now ? '지금 출석할 수 있어요' : '다음 예배') + ' · ' + n.s.name + ' · ' + at(n).split(' · ')[0];
     } else { put('nxLabel', n.now ? '지금 출석할 수 있어요' : '다음 예배'); put('nxName', n.s.name); put('nxWhen', at(n)); }
@@ -828,12 +828,14 @@
     const list = evLeft(services().filter(s => s.date)).map(s => [s.date + s.start, li(s.id, s.name, svcWhen(s) + (s.place ? ' · ' + s.place : ''))])
       .concat(evLeft(BANNER.events).map(e => [e.date + (e.start || '00:00'), li(e.id, e.name, evWhen(e), true)])).sort((a, b) => a[0].localeCompare(b[0]));
     box.innerHTML = '<div class="card"><h2>첫 화면 배너</h2><p class="muted small">' +
-      (setLive ? '첫 화면 큰 자리에 보일 것을 골라 주세요. 행사를 고르면 남은 시간이 카운트다운되고, 끝나면 「다음 예배」로 돌아와요.' : '출석 시트의 Apps Script를 새 판으로 배포하면 여기서 행사를 골라 올릴 수 있어요. (GUIDE.md 1번)') + '</p>' +
+      (setLive ? '첫 화면 큰 자리에 보일 것을 골라 주세요. 행사가 끝나면 저절로 「다음 예배」로 돌아와요.' : '출석 시트의 Apps Script를 새 판으로 배포하면 여기서 행사를 골라 올릴 수 있어요. (GUIDE.md 1번)') + '</p>' +
       li('', '다음 예배', '가장 가까운 예배를 저절로 안내해요 (기본)') + list.map(x => x[1]).join('') +
-      (setLive ? '<button type="button" class="btn svc-add" data-ban-op="new">＋ 행사 직접 넣기</button>' : '') + '</div>';
+      (setLive ? '<button type="button" class="btn svc-add" data-ban-op="new">＋ 행사 직접 넣기</button>' +
+        '<h3 class="cd-h" id="cdSetH">카운트다운</h3><p class="muted small">행사까지 남은 일 · 시간 · 분 · 초예요. 숨기면 모든 교인 화면에서 행사 이름과 날짜만 보여요.</p><div class="seg cd-set" role="group" aria-labelledby="cdSetH">' +
+        [[1, '보이기'], [0, '숨기기']].map(([v, t]) => '<button type="button" data-ban-op="cd" data-id="' + v + '" class="' + (BANNER.cd === !!v ? 'on' : '') + '" aria-pressed="' + (BANNER.cd === !!v) + '">' + t + '</button>').join('') + '</div>' : '') + '</div>';
   }
-  async function banSave(pick, events) {
-    const d = await gasPost({ pin: pinNow(), action: 'setting_save', key: 'banner', value: { pick, events: evLeft(events) } });
+  async function banSave(pick, events, cd = BANNER.cd) {
+    const d = await gasPost({ pin: pinNow(), action: 'setting_save', key: 'banner', value: { pick, cd, events: evLeft(events) } });
     if (!d.ok) throw new Error(d.error || '실패');
     setSettings(d.settings || {}); renderBanAdmin(); tickHome();
   }
@@ -872,7 +874,10 @@
     if (op === 'edit') return openEv(BANNER.events.find(e => e.id === id));
     if (btn.classList.contains('on')) return;
     const all = document.querySelectorAll('#banAdmin button'); all.forEach(x => { x.disabled = true; });
-    try { await banSave(id, BANNER.events); toast(id ? '첫 화면에 올렸어요' : '「다음 예배」로 돌아왔어요'); }
+    try {
+      if (op === 'cd') { await banSave(BANNER.pick, BANNER.events, id === '1'); toast(id === '1' ? '카운트다운을 보여요' : '카운트다운을 숨겼어요'); }
+      else { await banSave(id, BANNER.events); toast(id ? '첫 화면에 올렸어요' : '「다음 예배」로 돌아왔어요'); }
+    }
     catch (e) { toast('바꾸지 못했어요. ' + svcWhy(e)); renderBanAdmin(); }
   }
 
