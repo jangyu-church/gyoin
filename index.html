@@ -18,13 +18,14 @@
 /* 화면 모드 · 색 · 글자 크기를 화면이 그려지기 전에 적용 */
 try{(function(d,s){var t=s.getItem('jjc_theme'),c=s.getItem('jjc_color'),z=s.getItem('jjc_size');
 if(t==='light'||t==='dark')d.setAttribute('data-theme',t);
-if(c==='lamp'||c==='sky'||c==='forest'||c==='sunset')d.setAttribute('data-color',c);
+if(!c||c==='season')c=s.getItem('jjc_tone');
+if(c==='lamp'||c==='sky'||c==='forest'||c==='sunset'||/^s-(vio|gold|red|grn)$/.test(c))d.setAttribute('data-color',c);
 if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,localStorage)}catch(e){}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <!-- 화면을 고쳐 올릴 때는 아래 세 곳의 ?v= 숫자만 같이 올리면 됩니다 (sw.js 등은 이 숫자를 따라갑니다) -->
-<link rel="stylesheet" href="app.css?v=19">
+<link rel="stylesheet" href="app.css?v=20">
 </head>
 <body>
 
@@ -320,6 +321,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
     </div>
     <div class="sub-h">색</div>
     <div class="swatches" id="thColor">
+      <button type="button" class="szn" data-color-set="season"><i></i><span><b>절기 따라</b><small id="sznNow"></small><small id="sznNext"></small></span></button>
       <button type="button" data-color-set="plum"><i style="background:#6A0A60"></i>교회색</button>
       <button type="button" data-color-set="lamp"><i style="background:linear-gradient(135deg,#3B8DE0 0 58%,#FFD166 58%)"></i>등불</button>
       <button type="button" data-color-set="sky"><i style="background:#0A5C97"></i>하늘</button>
@@ -488,7 +490,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
 
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="config.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

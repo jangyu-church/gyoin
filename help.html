@@ -15,7 +15,8 @@
 /* 앱에서 고른 화면 밝기 · 색 · 글자 크기를 그대로 따라갑니다 */
 try{(function(d,s){var g=function(k){var v=s.getItem(k);return v?v.replace(/"/g,''):v},t=g('jjc_theme'),c=g('jjc_color'),z=g('jjc_size');
 if(t==='light'||t==='dark')d.setAttribute('data-theme',t);
-if(c==='lamp'||c==='sky'||c==='forest'||c==='sunset')d.setAttribute('data-color',c);
+if(!c||c==='season')c=g('jjc_tone');
+if(c==='lamp'||c==='sky'||c==='forest'||c==='sunset'||/^s-(vio|gold|red|grn)$/.test(c))d.setAttribute('data-color',c);
 if(z==='l'||z==='xl')d.setAttribute('data-size',z);s.setItem('jjc_help_seen','1')})(document.documentElement,localStorage)}catch(e){}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -25,12 +26,12 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);s.setItem('jjc_help_seen','1'
 html{scroll-behavior:smooth;scroll-padding-top:calc(4.25rem + env(safe-area-inset-top))}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .wrap{max-width:34rem}
-.bar{position:sticky;top:0;z-index:20;background:var(--hero);color:#fff;padding-top:env(safe-area-inset-top)}
+.bar{position:sticky;top:0;z-index:20;background:var(--hero);color:var(--hero-ink,#fff);padding-top:env(safe-area-inset-top)}
 .bar .wrap{display:flex;align-items:center;justify-content:space-between;height:3.5rem}
-.bar a{display:flex;align-items:center;gap:.25rem;height:2.75rem;color:#fff;font-weight:700;text-decoration:none;white-space:nowrap}
+.bar a{display:flex;align-items:center;gap:.25rem;height:2.75rem;color:var(--hero-ink,#fff);font-weight:700;text-decoration:none;white-space:nowrap}
 .bar a.toc-go{padding:0 1rem;height:2.5rem;border-radius:99px;background:rgba(255,255,255,.94);color:#231021}
 .bar .i{margin-left:-.375rem}
-.top-h{position:relative;overflow:hidden;background:var(--banner,var(--hero));color:#fff}
+.top-h{position:relative;overflow:hidden;background:var(--banner,var(--hero));color:var(--hero-ink,#fff)}
 .top-h .wrap{position:relative;padding-top:2.25rem;padding-bottom:2.5rem}
 .top-h .disc{width:15rem;height:15rem;right:-6.5rem;top:-5rem}
 .top-h h1{font-size:2.25rem;line-height:1.2;font-weight:800;letter-spacing:-.03em}
@@ -195,7 +196,7 @@ details p{padding:0 0 .75rem;font-size:1.0625rem}
     <section id="size">
       <h2><i>8</i>글자 크게 보기</h2>
       <p class="lead">첫 화면 오른쪽 위의 [화면 설정]을 누릅니다. 누르는 대로 바로 바뀌어요.</p>
-      <div class="step"><figure><img src="icons/help/theme.webp" width="720" height="980" loading="lazy" alt="화면 설정 창. 글자 크기 1번, 화면 밝기 2번, 색 3번"></figure><ol><li><i class="n">1</i><div><b>글자 크기</b> 보통, 크게, 아주 크게</div></li><li><i class="n">2</i><div><b>화면 밝기</b> 밤에 눈이 부시면 ‘어둡게’</div></li><li><i class="n">3</i><div><b>색</b> 마음에 드는 색 다섯 가지</div></li></ol></div>
+      <div class="step"><figure><img src="icons/help/theme.webp" width="720" height="1184" loading="lazy" alt="화면 설정 창. 글자 크기 1번, 화면 밝기 2번, 색 3번"></figure><ol><li><i class="n">1</i><div><b>글자 크기</b> 보통, 크게, 아주 크게</div></li><li><i class="n">2</i><div><b>화면 밝기</b> 밤에 눈이 부시면 ‘어둡게’</div></li><li><i class="n">3</i><div><b>색</b> 교회 절기에 맞춰 저절로 바뀌는 「절기 따라」, 또는 마음에 드는 색</div></li></ol></div>
       <div class="two"><figure><img src="icons/help/big-m.webp" width="720" height="1120" loading="lazy" alt="글자 크기 보통일 때의 첫 화면"><figcaption>보통</figcaption></figure><figure><img src="icons/help/big-xl.webp" width="720" height="1120" loading="lazy" alt="글자 크기를 아주 크게 했을 때의 첫 화면"><figcaption>아주 크게</figcaption></figure></div>
     </section>
 

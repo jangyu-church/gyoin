@@ -141,14 +141,28 @@
   function paintBar() { const m = document.querySelector('meta[name="theme-color"]'); if (!m) return; const s = getComputedStyle(document.documentElement); m.content = s.getPropertyValue('--hero').trim() || '#6A0A60'; }
   function getTheme() { const t = raw.get('jjc_theme'); return t === 'light' || t === 'dark' ? t : 'auto'; }
   function applyTheme(t) { const v = t === 'auto' ? '' : t; raw.set('jjc_theme', v); setAttr('data-theme', v); paintBar(); }
-  // 색 5가지: 교회색(기본) · 등불(예전 앱) · 하늘 · 숲 · 노을 — 밝기와 따로 고릅니다
-  const COLOR_NAME = { plum: '교회색', lamp: '등불', sky: '하늘', forest: '숲', sunset: '노을' };
-  function getColor() { const c = raw.get('jjc_color'); return COLOR_NAME[c] ? c : 'plum'; }
-  function applyColor(c) { const v = c === 'plum' ? '' : c; raw.set('jjc_color', v); setAttr('data-color', v); paintBar(); }
+  // 색: 절기 따라(기본) · 교회색 · 등불(예전 앱) · 하늘 · 숲 · 노을 — 밝기와 따로 고릅니다
+  const COLOR_NAME = { season: '절기 따라', plum: '교회색', lamp: '등불', sky: '하늘', forest: '숲', sunset: '노을' };
+  function getColor() { const c = raw.get('jjc_color'); return COLOR_NAME[c] ? c : 'season'; }
+  function applyColor(c) { raw.set('jjc_color', c); paintColor(); }
+  // 절기 색: 대림·사순 보라, 성탄·부활 금색, 성령강림 빨강, 주현·창조 초록. 해마다 부활절을 계산해 날짜를 정합니다 (목회일정 앱과 같은 규칙)
+  const HUE = { '주현절': 'grn', '사순절': 'vio', '부활절': 'gold', '성령강림절': 'red', '창조절': 'grn', '대림절': 'vio', '성탄절': 'gold' }, HUE_NAME = { vio: '보라', gold: '금색', red: '빨강', grn: '초록' };
+  function seasonsOf(y) {
+    const a = y % 19, b = y / 100 | 0, c = y % 100, h = (19 * a + b - (b >> 2) - ((b - ((b + 8) / 25 | 0) + 1) / 3 | 0) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * (c >> 2) - h - c % 4) % 7, m = (a + 11 * h + 22 * l) / 451 | 0, n = h + l - 7 * m + 114;
+    const D = (m, d) => new Date(Date.UTC(y, m - 1, d)), go = (d, k) => new Date(+d + k * 864e5), sun = d => go(d, (7 - d.getUTCDay()) % 7), e = D(n / 31 | 0, n % 31 + 1);
+    return [['주현절', sun(D(1, 6))], ['사순절', go(e, -42)], ['부활절', e], ['성령강림절', go(e, 49)], ['창조절', sun(D(9, 1))], ['대림절', sun(D(11, 27))], ['성탄절', D(12, 25)]].map(x => ({ n: x[0], d: x[1].toISOString().slice(0, 10) }));
+  }
+  function seasonNow(t) { const y = +t.slice(0, 4), l = [y - 1, y, y + 1].flatMap(seasonsOf), k = l.filter(x => x.d <= t).length; return { n: l[k - 1].n, hue: HUE[l[k - 1].n], next: l[k] }; }
+  function paintColor() {   // 다음에 열 때 첫 그림부터 절기 색이도록 jjc_tone 에 남겨 둡니다
+    let v = getColor(); if (v === 'season') { v = 's-' + seasonNow(kst().date).hue; if (raw.get('jjc_tone') !== v) raw.set('jjc_tone', v); } else if (v === 'plum') v = '';
+    if ((document.documentElement.getAttribute('data-color') || '') !== v) setAttr('data-color', v);
+    paintBar();
+  }
   const SIZE_NAME = { m: '보통', l: '크게', xl: '아주 크게' };
   function getSize() { const z = raw.get('jjc_size'); return SIZE_NAME[z] ? z : 'm'; }
   function applySize(z) { const v = z === 'm' ? '' : z; raw.set('jjc_size', v); setAttr('data-size', v); fitText(); }
   function markTheme() {
+    const s = seasonNow(kst().date); $('sznNow').textContent = '지금은 ' + s.n + ' ' + HUE_NAME[s.hue]; $('sznNext').textContent = dayName(s.next.d) + '부터 ' + s.next.n;
     const on = (sel, key, cur) => document.querySelectorAll(sel).forEach(b => { const y = b.dataset[key] === cur; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
     on('#thMode button', 'mode', getTheme()); on('#thColor button', 'colorSet', getColor()); on('#thSize button', 'sizeSet', getSize());
   }
@@ -169,7 +183,7 @@
     }).catch(() => {});
     APPS = mergeApps(BASE, SHEET_ROWS);
     fillMokjang($('obMokjang')); fillMokjang($('meMokjang'));
-    applyTheme(getTheme());
+    applyTheme(getTheme()); paintColor();
 
     const q = new URLSearchParams(location.search);
     if (q.get('action') === 'checkin') {
@@ -483,7 +497,7 @@
   addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => fitText(), 120); });
   if (document.fonts && document.fonts.addEventListener) { document.fonts.addEventListener('loadingdone', fitText); document.fonts.ready.then(fitText); }   // 글꼴이 늦게 오면 다시 맞춤
   // 화면을 켜 둔 채 시간이 지나도 '다음 예배'와 출석 표시가 맞도록
-  const tickHome = () => { if (profile && !$('main').hidden) { renderNext(); renderAtt(); } };
+  const tickHome = () => { if (getColor() === 'season') paintColor(); if (profile && !$('main').hidden) { renderNext(); renderAtt(); } };
   setInterval(tickHome, 30000);
   // 앱을 켜 둔 채로 다시 볼 때: 10분이 지났으면 앱 목록과 예배 시간도 새로 받음
   document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; tickHome(); if (sheetAt && Date.now() - sheetAt > 6e5) refreshSheetApps(); if (Date.now() - planAt > 6e5) refreshPlan(); });
@@ -1472,7 +1486,7 @@
     });
     $('btnReset').addEventListener('click', async () => {
       if (!confirm('이 폰에 저장된 내 정보와 가족 목록을 지울까요? (구글 시트의 출석 기록은 그대로입니다)')) return;
-      ['jjc_profile', 'jjc_family', 'jjc_last', 'jjc_queue', 'jjc_theme', 'jjc_color', 'jjc_size', 'jjc_mokja_key', 'jjc_mokpin', 'jjc_photo', 'jjc_photo_prev', 'jjc_remote', 'jjc_vcheck', 'jjc_vband', 'jjc_dev', 'jjc_dtok', 'jjc_phonebook', 'jjc_help_seen'].forEach(store.del);
+      ['jjc_profile', 'jjc_family', 'jjc_last', 'jjc_queue', 'jjc_theme', 'jjc_color', 'jjc_tone', 'jjc_size', 'jjc_mokja_key', 'jjc_mokpin', 'jjc_photo', 'jjc_photo_prev', 'jjc_remote', 'jjc_vcheck', 'jjc_vband', 'jjc_dev', 'jjc_dtok', 'jjc_phonebook', 'jjc_help_seen'].forEach(store.del);
       try { await Promise.race([phonebook().then(p => p.reset()), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}   // 전화번호부 로그아웃
       location.replace(location.pathname);
     });
