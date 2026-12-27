@@ -348,13 +348,33 @@
       const sub = [x.m, x.k === '변경' ? [HM.test(x.t || '') ? clock(x.t) : '', x.p].filter(Boolean).join(' · ') : ''].filter(Boolean).join(' · ');
       return '<div class="band-n plan-n"><span><b>' + esc(x.k === '쉼' ? names.replace(/\s*(쉼|쉽니다)$/, '') + ' 쉽니다' : x.n) + '</b>' + esc(span) + (sub ? '<br>' + esc(sub) : '') + '</span><button class="bx" type="button" data-planx="' + esc(planId(x)) + '" aria-label="이 안내 닫기">' + svg('x') + '</button></div>';
     }).join('');
-    const l = PLAN.a.filter(x => x.d <= to && (x.e || x.d) >= t);
-    $('weekSec').hidden = !l.length;
-    $('weekList').innerHTML = l.map(x => {
-      const now = x.d < t ? t : x.d, w = [x.d === t ? '오늘' : '', HM.test(x.t || '') ? clock(x.t) : '', x.e && x.e > x.d ? dayName(x.e) + '까지' : '', x.p].filter(Boolean).join(' · ');
-      return '<li><span class="wd" aria-label="' + esc(dayName(now)) + '"><b>' + +now.slice(8) + '</b><i>' + '일월화수목금토'[new Date(now + 'T00:00:00Z').getUTCDay()] + '</i></span><span class="tx"><b>' + esc(x.n) + '</b>' + (w ? '<small>' + esc(w) + '</small>' : '') + '</span></li>';
-    }).join('');
+    renderWeek(t, to);
   }
+  // 이번 주 교회 일정: 하루에 한 줄. 같은 날 일정이 여럿이면 첫 일정만 보이고 「자세히 보기」로 펼침. 날이 많으면 세 줄까지만 먼저 보임
+  const WK_ROWS = 3, wkOpen = new Set();
+  function renderWeek(t, to) {
+    const days = {};
+    PLAN.a.filter(x => x.d <= to && (x.e || x.d) >= t).forEach(x => { const k = x.d < t ? t : x.d; (days[k] = days[k] || []).push(x); });
+    const keys = Object.keys(days).sort(), rest = keys.length - WK_ROWS;
+    const sub = x => { const w = [HM.test(x.t || '') ? clock(x.t) : '', x.p, x.e && x.e > x.d ? dayName(x.e) + '까지' : ''].filter(Boolean); return w.length ? '<small>' + w.map(v => '<span class="nb">' + esc(v) + '</span>').join(' · ') + '</small>' : ''; };
+    $('weekSec').hidden = !keys.length;
+    $('weekList').innerHTML = keys.map((k, i) => {
+      const l = days[k].filter(x => x.d === k).concat(days[k].filter(x => x.d !== k)), more = l.slice(1), on = wkOpen.has(k);      // 그날 시작하는 일정이 먼저, 이어지는 일정은 뒤로
+      const head = '<span class="wd" aria-label="' + esc(dayName(k)) + '"><b>' + +k.slice(8) + '</b><i>' + (k === t ? '오늘' : '일월화수목금토'[new Date(k + 'T00:00:00Z').getUTCDay()]) + '</i></span><span class="tx"><b>' + esc(l[0].n) + '</b>' + sub(l[0]);
+      return '<li class="wk"' + (i >= WK_ROWS && !wkOpen.has('all') ? ' hidden' : '') + '>' + (more.length
+        ? '<button class="wk-h" type="button" data-wk="' + k + '" aria-expanded="' + on + '" aria-controls="wk-' + k + '">' + head + '<span class="wk-m"><span>외 ' + more.length + '개</span><span class="mo"><span>' + (on ? '접기' : '자세히 보기') + '</span>' + svg('go') + '</span></span></span></button>' +
+          '<ul class="wk-d" id="wk-' + k + '"' + (on ? '' : ' hidden') + '>' + more.map(x => '<li><b>' + esc(x.n) + '</b>' + sub(x) + '</li>').join('') + '</ul>'
+        : '<div class="wk-h">' + head + '</span></div>') + '</li>';
+    }).join('') + (rest > 0 && !wkOpen.has('all') ? '<li class="wk wk-all"><button type="button" data-wk="all">일정 더 보기 (' + rest + '일)' + svg('go') + '</button></li>' : '');
+    fitText('.wkc .tx b,.wkc .tx small,.wk-d b');
+  }
+  $('weekList').addEventListener('click', e => {
+    const b = e.target.closest('[data-wk]'); if (!b) return;
+    const k = b.dataset.wk, on = !wkOpen.has(k); wkOpen[on ? 'add' : 'delete'](k);
+    if (k === 'all') { const first = $('weekList').querySelector('.wk[hidden]'); $('weekList').querySelectorAll('.wk[hidden]').forEach(li => { li.hidden = false; }); b.parentNode.remove(); const f = first && first.querySelector('button'); if (f) f.focus({ preventScroll: true }); }
+    else { b.setAttribute('aria-expanded', on); b.querySelector('.mo span').textContent = on ? '접기' : '자세히 보기'; $('wk-' + k).hidden = !on; }
+    fitText('.wkc .tx b,.wkc .tx small,.wk-d b');
+  });
   document.addEventListener('click', e => { const b = e.target.closest('[data-planx]'); if (!b) return; const now = PLAN.c.map(planId); store.set('jjc_plan_x', store.get('jjc_plan_x', []).filter(k => now.includes(k)).concat(b.dataset.planx)); renderPlan(); });
   // 시트에 올라온 앱 줄을 받아 홈에 반영. 실패하거나 예전 Code.gs면 조용히 넘어가고 apps.json(+저장해 둔 목록)만 보여 줍니다.
   let sheetAt = 0;
@@ -486,7 +506,7 @@
     fitText();
   }
   // 앱 제목·설명·인사말이 두 줄로 밀리지 않게: 칸보다 길면 글자를 조금 줄임 (그래도 넘치면 …)
-  const FIT = '.tile .nm,.tile .ds,.row .nm,.row .ds,#helloMsg,#nxName,#nxWhen,#nxMore,#meTitle,#helloWho,#photoNote,.ib-tx b,.ib-tx i';
+  const FIT = '.tile .nm,.tile .ds,.row .nm,.row .ds,#helloMsg,#nxName,#nxWhen,#nxMore,#meTitle,#helloWho,#photoNote,.ib-tx b,.ib-tx i,.wkc .tx b,.wkc .tx small,.wk-d b';
   function fitText(sel) {
     const l = [...document.querySelectorAll(typeof sel === 'string' ? sel : FIT)];
     l.forEach(e => { e.style.fontSize = ''; e.classList.remove('two'); });
@@ -495,7 +515,7 @@
       if (e.id === 'helloMsg' && need > w * 1.16) return e.classList.add('two');      // 인사말이 아주 길거나 글자를 크게 해 둔 경우만 두 줄
       const k = Math.floor(w / need * 98) / 100, min = e.id === 'photoNote' ? .6 : e.id === 'meTitle' || e.id === 'helloWho' ? .7 : e.id !== 'nxName' ? .78 : .5;
       e.style.fontSize = Math.max(min, k) * fs + 'px';
-      if (k < min && (getSize() !== 'm' || e.id)) { e.style.fontSize = ''; e.classList.add('two'); }       // 글자를 크게 해 둔 폰은 자르지 말고 두 줄로
+      if (k < min && (getSize() !== 'm' || e.id || e.closest('.wkc'))) { e.style.fontSize = ''; e.classList.add('two'); }       // 글자를 크게 해 둔 폰은 자르지 말고 두 줄로
     });
     clearDisc(false);
   }
