@@ -562,18 +562,27 @@ main{padding-bottom:calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom))}
 @media (max-width:340px){:root[data-size=xl] #thMode .i{display:none}}
 
 /* ---------- 첫 화면: 교회 전경 ---------- */
-.art{display:block;position:relative;box-sizing:content-box;padding-top:env(safe-area-inset-top);width:100%;aspect-ratio:1024/800;max-height:max(9.5rem,calc(100vh - 30rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:max(9.5rem,calc(100svh - 30rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));overflow:hidden;background:#A9CBE6 url(data:image/webp;base64,UklGRroAAABXRUJQVlA4IK4AAAAwBQCdASoYABIAPu1orVCppaQiqAqpMB2JQBWAAhvPjGp71VpBJVGRRL1ozVdjsQWAAAD+3puxcK7eENPayU9OB/m0RoWqOK+rQCJzwGYF6UI9/8/SoAVvrSoFkHvnpVkNEbBA/t01vbZ+Oqn3P8RQVQ9gqUIHHJ3vDrACVv33W03Sn7gHNvUbpELLTDyQlDv73q8OvF7ILBDKoHg7PDysfPlMYXMwmziUDsA4AAA=) 50% 0/cover}
+.art{display:block;position:relative;box-sizing:content-box;padding-top:env(safe-area-inset-top);width:100%;aspect-ratio:1024/790;overflow:hidden;background:#A9CBE6 url(data:image/webp;base64,UklGRroAAABXRUJQVlA4IK4AAAAwBQCdASoYABIAPu1orVCppaQiqAqpMB2JQBWAAhvPjGp71VpBJVGRRL1ozVdjsQWAAAD+3puxcK7eENPayU9OB/m0RoWqOK+rQCJzwGYF6UI9/8/SoAVvrSoFkHvnpVkNEbBA/t01vbZ+Oqn3P8RQVQ9gqUIHHJ3vDrACVv33W03Sn7gHNvUbpELLTDyQlDv73q8OvF7ILBDKoHg7PDysfPlMYXMwmziUDsA4AAA=) 50% 0/cover}
 .art img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .art::after{content:"";position:absolute;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--hero)}      /* 아이폰 맨 위 시계 자리: 그림은 그 아래부터 */
 :root[data-theme=dark] .art img{filter:brightness(.78)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .art img{filter:brightness(.78)}}
 @media (max-width:959px){
   .top.on-art .brand{color:#231021}
-  .hero .wrap{padding-top:1.125rem;padding-bottom:1.25rem;clip-path:inset(0 -100vw)}          /* 로고가 그림 위로 올라가지 않게 */
+  .hero .wrap{padding-top:max(.75rem,calc(1.125rem - env(safe-area-inset-top)*.1));padding-bottom:1.25rem;clip-path:inset(0 -100vw)}          /* 로고가 그림 위로 올라가지 않게 */
   :root .hero .wrap .disc,:root[data-size] .hero .wrap .disc{width:13rem;height:13rem;right:-5.25rem;top:-3.5rem}
   :root[data-size] .hero .wrap .disc{right:-7rem}
-  .next{margin-top:1.125rem}
+  .next{margin-top:max(.5rem,calc(1.125rem - env(safe-area-inset-top)*.17))}.hero-act{margin-top:max(.75rem,calc(1.25rem - env(safe-area-inset-top)*.14))}      /* 아이폰은 시계 자리만큼 글 사이를 좁힘 */
 }
+/* 그림은 늘 건물 아래까지 다 보이게. 화면이 짧은 폰은 그림을 자르지 않고 글 사이를 좁혀 QR 단추 자리를 만듦 */
+@media (max-width:599px) and (max-height:799px){
+  .hero .wrap{padding-top:.75rem;padding-bottom:1rem}.next{margin-top:.5rem}.next-p{margin-top:.125rem}
+  .cd{margin-top:.625rem}.cd>span{padding:.3125rem .25rem .25rem}.next-m{margin-top:.5rem}.hero-act{margin-top:.75rem}.att{margin-top:.625rem}
+}
+@media (max-width:599px) and (max-height:729px){
+  .hero .wrap{padding-top:.625rem}.cd b{font-size:1.5rem}.next-m{margin-top:.375rem}.hero-act{margin-top:.625rem}.btn-qr,.btn-card{min-height:3.25rem}
+}
+@media (max-width:959px) and (orientation:landscape){.art{max-height:64vh}}      /* 눕힌 폰만 그림 높이를 줄임 */
 @media (min-width:960px){
   .hero{position:relative}.hero .disc{display:none}
   .art img{object-position:50% 40%}
