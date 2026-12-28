@@ -101,6 +101,8 @@ h1,h2,p{margin:0}
 .next-t{font-size:min(2.625rem,11.5vw);font-weight:800;line-height:1.15;letter-spacing:-.035em}
 .next-p{font-size:1.3125rem;font-weight:600;margin-top:.25rem;letter-spacing:-.02em}
 .next.now .next-l{align-self:flex-start;background:var(--sun);color:#04222F;border-radius:99px;padding:.125rem .75rem;font-weight:700;margin-bottom:.375rem}
+.next-b{position:relative;display:flex;flex-direction:column}
+.hero .hero-a .wrap{padding-bottom:0}.hero .hero-b .wrap{padding-top:0}.hero-b{display:flow-root}
 .next-m{margin-top:.75rem;font-size:1rem;font-weight:600;color:var(--hero-dim)}
 /* 행사 카운트다운 */
 .cd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;max-width:24rem;margin-top:.875rem}
@@ -630,7 +632,23 @@ main{padding-bottom:calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom))}
 @media (max-width:959px) and (hover:hover) and (pointer:fine){
   .art{aspect-ratio:auto;max-height:none;height:min(77vw,50vh)}.art img{object-position:50% max(100%,min(0px,calc(4.25rem - 14.3vw)))}
   :root[data-size=xl] .hero-act{flex-flow:row nowrap}:root[data-size=xl] .btn-qr{flex:1 1 auto;width:auto;font-size:1.125rem}:root[data-size=xl] .btn-card{flex:0 1 auto;width:auto;padding:0 .75rem}
-  .pin{scroll-padding-top:calc(3.5rem + var(--box))}
+  .pin #tab-home>.wrap :is(a,button,input,.sec){scroll-margin-top:calc(3.5rem + var(--box))}
   .pin .hero{position:sticky;top:calc(2.875rem - var(--pic));z-index:10}
 }
+/* ---------- 폰: 올리면 교회 전경은 사라지고, 색 상자의 윗부분(인사·예배 이름·날짜·로고)은 상단바에 붙어 남음. 카운트다운부터는 그 밑으로 들어감 (붙일지는 app.js pin()이 정함) ---------- */
+@media (max-width:959px){
+  :root{--seam:.625rem}.hero .hero-a .wrap{padding-bottom:var(--seam)}.hero .hero-b .wrap{margin-top:calc(-1*var(--seam))}      /* 붙었을 때 날짜 글 아래 틈. 맨 위에 있을 때의 간격은 그대로 */
+  .slide{--top:calc(3.5rem + env(safe-area-inset-top))}
+  .slide #tab-home>.wrap :is(a,button,input,.sec){scroll-margin-top:calc(var(--top) + var(--ha) - var(--cut) + .5rem)}      /* 자판으로 옮겨 갈 때 붙은 상자 밑에 가리지 않게 */
+  .slide .hero{display:contents}
+  .slide .hero-a{position:sticky;top:calc(var(--top) - var(--cut) - 1px);z-index:10;overflow:hidden}
+  /* 상단바·윗부분·아랫부분의 색이 한 장처럼 이어지게 */
+  .slide .top.solid,.slide .hero-a,.slide .hero-b{color:var(--hero-ink,#fff);background:var(--hero)}
+  .slide[data-color=lamp] .top.solid,.slide[data-color=lamp] .hero-a,.slide[data-color=lamp] .hero-b{background:var(--hero) var(--banner) 0 0/100% calc(var(--top) + var(--box)) no-repeat}
+  .slide[data-color=lamp] .hero-a{background-position:0 calc(-1*var(--top))}.slide[data-color=lamp] .hero-b{background-position:0 calc(-1*var(--top) - var(--ha))}
+}
+@media (max-width:599px) and (max-height:799px){:root{--seam:.5rem}.cd[hidden]+.next-m{margin-top:.5rem}}
+/* 인사 글은 로고 왼쪽 끝까지 자리를 써서 한 줄로 */
+@media (max-width:599px){:root:not([data-size]) .hello{max-width:calc(100vw - 9.5rem)}:root[data-size] .hello{max-width:calc(100vw - 7.75rem)}}
+@media (min-width:360px) and (max-width:389px){:root[data-size=xl] .hd-btn.set .i{display:none}:root[data-size=xl] .hd-btn.set{padding:0 .875rem}}      /* 글자가 아주 클 때 오른쪽 단추가 화면 끝에 붙지 않게 */
 @media print{.art{display:none}}

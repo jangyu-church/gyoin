@@ -533,8 +533,8 @@
     l.forEach(e => { e.style.fontSize = ''; e.classList.remove('two'); });
     l.map(e => { const box = e.id === 'helloMsg' ? e.parentNode : e; return [e, box.clientWidth, e.scrollWidth, parseFloat(getComputedStyle(e).fontSize)]; }).forEach(([e, w, need, fs]) => {
       if (!w || need <= w) return;
-      if (e.id === 'helloMsg' && need > w * 1.16) return e.classList.add('two');      // 인사말이 아주 길거나 글자를 크게 해 둔 경우만 두 줄
-      const k = Math.floor(w / need * 98) / 100, min = e.id === 'photoNote' ? .6 : e.id === 'meTitle' || e.id === 'helloWho' ? .7 : e.id !== 'nxName' ? .78 : .5;
+      if (e.id === 'helloMsg' && need > w * (innerWidth < 960 ? 1.3 : 1.16)) return e.classList.add('two');      // 인사말이 아주 길거나 글자를 크게 해 둔 경우만 두 줄
+      const k = Math.floor(w / need * 98) / 100, min = e.id === 'photoNote' ? .6 : e.id === 'meTitle' || e.id === 'helloWho' ? .7 : e.id === 'helloMsg' ? .75 : e.id !== 'nxName' ? .78 : .5;
       e.style.fontSize = Math.max(min, k) * fs + 'px';
       if (k < min && (getSize() !== 'm' || e.id || e.closest('.wkc'))) { e.style.fontSize = ''; e.classList.add('two'); }       // 글자를 크게 해 둔 폰은 자르지 말고 두 줄로
     });
@@ -1738,7 +1738,7 @@
     markTabs();
     document.querySelectorAll('.tab').forEach(t => { t.hidden = t.id !== 'tab-' + k; });
     if (k === 'staff') renderStaff(); else fitText();
-    hideAllPw(document); window.scrollTo(0, 0); onScroll(); layer();
+    hideAllPw(document); window.scrollTo(0, 0); onScroll(); pin(); layer();
   }
   const openModals = () => Array.from(document.querySelectorAll('.modal:not([hidden])'));
   function closeModal(m) { const x = m.querySelector('.x, .x-alt'); if (x) x.click(); else m.hidden = true; }
@@ -1763,13 +1763,26 @@
     .observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
   document.addEventListener('click', e => { if (e.target.classList.contains('modal') && !e.target.hasAttribute('data-keep') && !/^(phonebook|mokcheck|mokstat)Modal$/.test(e.target.id)) closeModal(e.target); });
   // 홈 맨 위에서는 머리띠를 투명하게, 내리면 색을 채움
-  /* 세로로 긴 PC 창에서 색 상자를 붙여 둘 자리(그림 높이만큼 위로)를 잼. 창이 낮아 내용 자리가 모자라면 붙이지 않음 */
+  /* 올렸을 때 색 상자를 상단바 밑에 붙여 두기
+     - 세로로 긴 PC 창(.pin): 상자 전체. 창이 낮아 내용 자리가 모자라면 붙이지 않음
+     - 폰(.slide): 윗부분만. 화면이 작거나 글자가 커서 내용 자리가 모자라면 인사 글까지 올려 보내고(--cut), 그래도 모자라면 붙이지 않음 */
+  const mouse = matchMedia('(hover:hover) and (pointer:fine)');
+  let pinW = 0, pinH = 0;
   function pin() {
-    const h = document.querySelector('.hero'), pic = h.querySelector('.art').offsetHeight, box = h.offsetHeight - pic, r = document.documentElement;
-    if (box > 0) { r.style.setProperty('--pic', pic + 'px'); r.style.setProperty('--box', box + 'px'); }
-    r.classList.toggle('pin', box > 0 && $('top').offsetHeight + box + 72 <= innerHeight * .66);
+    const q = s => document.querySelector(s), r = document.documentElement, a = q('.hero-a'), pic = q('.hero .art').offsetHeight, ha = a.offsetHeight, box = ha + q('.hero-b').offsetHeight;
+    if (innerWidth !== pinW || mouse.matches || Math.abs(innerHeight - pinH) > pinH * .25) { pinW = innerWidth; pinH = innerHeight; }      // 폰은 주소창이 접히고 펴질 때마다 바뀌지 않게 처음 높이로 정함
+    const top = 3.5 * parseFloat(getComputedStyle(r).fontSize), on = tab === 'home' && box > 0 && innerWidth < 960;
+    let slide = false, cut = 0;
+    if (on && !mouse.matches) {
+      const left = pinH - $('top').offsetHeight - ha - q('.tabbar').offsetHeight, up = Math.max(0, q('.next').getBoundingClientRect().top - a.getBoundingClientRect().top - top / 7);
+      if (left >= pinH * .46) slide = true; else if (left + up >= pinH * .38) { slide = true; cut = up; }
+    }
+    if (box > 0) Object.entries({ pic, box, ha, cut }).forEach(([k, v]) => r.style.setProperty('--' + k, Math.round(v) + 'px'));
+    r.classList.toggle('slide', slide);
+    r.classList.toggle('pin', box > 0 && mouse.matches && $('top').offsetHeight + box + 72 <= innerHeight * .66);
   }
-  addEventListener('resize', pin); if (window.ResizeObserver) new ResizeObserver(pin).observe(document.querySelector('.hero'));
+  addEventListener('resize', pin);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(pin); document.querySelectorAll('.hero .art,.hero-a,.hero-b').forEach(e => ro.observe(e)); }
   function onScroll() { const up = tab === 'home' && window.scrollY <= 8; $('top').classList.toggle('solid', !up); $('top').classList.toggle('on-art', up); }
   window.addEventListener('scroll', onScroll, { passive: true });
 

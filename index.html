@@ -25,7 +25,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <!-- 화면을 고쳐 올릴 때는 아래 세 곳의 ?v= 숫자만 같이 올리면 됩니다 (sw.js 등은 이 숫자를 따라갑니다) -->
-<link rel="stylesheet" href="app.css?v=29">
+<link rel="stylesheet" href="app.css?v=30">
 </head>
 <body>
 
@@ -132,13 +132,17 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
         <source type="image/avif" srcset="icons/church/church-720.avif 720w, icons/church/church.avif 1024w" sizes="100vw">
         <img src="icons/church/church-720.webp" srcset="icons/church/church-720.webp 720w, icons/church/church.webp 1024w" sizes="100vw" width="1024" height="861" alt="수채화로 그린 장유중앙교회 전경" decoding="async">
       </picture>
-      <div class="wrap">
+      <div class="hero-a"><div class="wrap">      <!-- 폰: 올려도 상단바 밑에 붙어 남는 부분 -->
         <svg class="disc" aria-hidden="true"><use href="#logo"/></svg>
         <p class="hello"><b id="helloWho"><span id="helloName"></span><span id="helloTitle"> 성도님</span> <span id="helloDuty" class="nb paren" hidden></span></b><span id="helloMsg"></span></p>
         <div class="next">
           <span class="next-l" id="nxLabel">다음 예배</span>
           <strong class="next-t" id="nxName"></strong>
           <span class="next-p" id="nxWhen"></span>
+        </div>
+      </div></div>
+      <div class="hero-b"><div class="wrap">      <!-- 폰: 올리면 윗부분 밑으로 들어가는 부분 -->
+        <div class="next-b">
           <span class="cd" id="cd" role="timer" aria-label="남은 시간" hidden><span><b id="cdD"></b><i id="cdDu">일</i></span><span><b id="cdH"></b><i>시간</i></span><span><b id="cdM"></b><i>분</i></span><span><b id="cdS"></b><i>초</i></span></span>
           <span class="next-m" id="nxMore" hidden></span>
         </div>
@@ -148,7 +152,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
         </div>
         <p id="attBadge" class="att"></p>
         <p id="pendingNote" class="pending" hidden></p>
-      </div>
+      </div></div>
     </div>
     <div class="page-h daybar"><div class="wrap"><h1 id="dayD"></h1><p id="dayW"></p></div></div>      <!-- PC에서만 보임 -->
     <div class="wrap">
@@ -495,7 +499,7 @@ if(z==='l'||z==='xl')d.setAttribute('data-size',z);})(document.documentElement,l
 
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="config.js?v=29"></script>
-<script src="app.js?v=29"></script>
+<script src="config.js?v=30"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>
