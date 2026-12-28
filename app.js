@@ -192,11 +192,16 @@
   }
   const SIZE_NAME = { m: '보통', l: '크게', xl: '아주 크게' };
   function getSize() { const z = raw.get('jjc_size'); return SIZE_NAME[z] ? z : 'm'; }
+  /* 폰에서 위로 올릴 때: off 로고 상자 윗부분을 남김(처음 값) · on 「화면 넓게」 전경과 로고 상자가 모두 올라감 */
+  const mouse = matchMedia('(hover:hover) and (pointer:fine)'), isPhone = () => !mouse.matches && innerWidth < 960;
+  function getWide() { return raw.get('jjc_wide') === 'on' ? 'on' : 'off'; }
+  function applyWide(v) { raw.set('jjc_wide', v === 'on' ? v : ''); pin(); }
   function applySize(z) { const v = z === 'm' ? '' : z; raw.set('jjc_size', v); setAttr('data-size', v); fitText(); }
   function markTheme() {
     const s = seasonNow(kst().date); $('sznNow').textContent = '지금은 ' + s.n + ' ' + HUE_NAME[s.hue]; $('sznNext').textContent = dayName(s.next.d) + '부터 ' + s.next.n;
     const on = (sel, key, cur) => document.querySelectorAll(sel).forEach(b => { const y = b.dataset[key] === cur; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
-    on('#thMode button', 'mode', getTheme()); on('#thColor button', 'colorSet', getColor()); on('#thSize button', 'sizeSet', getSize());
+    on('#thMode button', 'mode', getTheme()); on('#thColor button', 'colorSet', getColor()); on('#thSize button', 'sizeSet', getSize()); on('#thWide button', 'wide', getWide());
+    $('thWideBox').hidden = !isPhone();
   }
   const openTheme = () => { markTheme(); $('themeModal').hidden = false; };
   if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(getTheme()));
@@ -1602,7 +1607,7 @@
     });
     $('btnReset').addEventListener('click', async () => {
       if (!confirm('이 폰에 저장된 내 정보와 가족 목록을 지울까요? (구글 시트의 출석 기록은 그대로입니다)')) return;
-      ['jjc_profile', 'jjc_family', 'jjc_last', 'jjc_queue', 'jjc_theme', 'jjc_color', 'jjc_tone', 'jjc_size', 'jjc_mokja_key', 'jjc_mokpin', 'jjc_photo', 'jjc_photo_prev', 'jjc_remote', 'jjc_vcheck', 'jjc_vband', 'jjc_dev', 'jjc_dtok', 'jjc_phonebook', 'jjc_help_seen'].forEach(store.del);
+      ['jjc_profile', 'jjc_family', 'jjc_last', 'jjc_queue', 'jjc_theme', 'jjc_color', 'jjc_tone', 'jjc_size', 'jjc_wide', 'jjc_mokja_key', 'jjc_mokpin', 'jjc_photo', 'jjc_photo_prev', 'jjc_remote', 'jjc_vcheck', 'jjc_vband', 'jjc_dev', 'jjc_dtok', 'jjc_phonebook', 'jjc_help_seen'].forEach(store.del);
       try { await Promise.race([phonebook().then(p => p.reset()), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}   // 전화번호부 로그아웃
       location.replace(location.pathname);
     });
@@ -1680,8 +1685,8 @@
     $('btnTheme2').addEventListener('click', openTheme);
     $('thClose').addEventListener('click', () => { $('themeModal').hidden = true; });
     $('themeModal').addEventListener('click', e => {
-      const z = e.target.closest('[data-size-set]'), m = e.target.closest('[data-mode]'), c = e.target.closest('[data-color-set]');
-      if (z) applySize(z.dataset.sizeSet); else if (m) applyTheme(m.dataset.mode); else if (c) applyColor(c.dataset.colorSet); else return;
+      const z = e.target.closest('[data-size-set]'), m = e.target.closest('[data-mode]'), c = e.target.closest('[data-color-set]'), v = e.target.closest('[data-wide]');
+      if (z) applySize(z.dataset.sizeSet); else if (m) applyTheme(m.dataset.mode); else if (c) applyColor(c.dataset.colorSet); else if (v) applyWide(v.dataset.wide); else return;
       markTheme();
     });
     $('optClose').addEventListener('click', () => { $('optModal').hidden = true; });
@@ -1769,15 +1774,14 @@
   // 홈 맨 위에서는 머리띠를 투명하게, 내리면 색을 채움
   /* 올렸을 때 색 상자를 상단바 밑에 붙여 두기
      - 세로로 긴 PC 창(.pin): 상자 전체. 창이 낮아 내용 자리가 모자라면 붙이지 않음
-     - 폰(.slide): 윗부분만. 화면이 작거나 글자가 커서 내용 자리가 모자라면 인사 글까지 올려 보내고(--cut), 그래도 모자라면 붙이지 않음 */
-  const mouse = matchMedia('(hover:hover) and (pointer:fine)');
+     - 폰(.slide): 윗부분만. 화면이 작거나 글자가 커서 내용 자리가 모자라면 인사 글까지 올려 보내고(--cut), 그래도 모자라면 붙이지 않음. 화면 설정에서 「화면 넓게」를 고른 폰도 붙이지 않음 */
   let pinW = 0, pinH = 0;
   function pin() {
     const q = s => document.querySelector(s), r = document.documentElement, a = q('.hero-a'), pic = q('.hero .art').offsetHeight, ha = a.offsetHeight, box = ha + q('.hero-b').offsetHeight;
     if (innerWidth !== pinW || mouse.matches || Math.abs(innerHeight - pinH) > pinH * .25) { pinW = innerWidth; pinH = innerHeight; }      // 폰은 주소창이 접히고 펴질 때마다 바뀌지 않게 처음 높이로 정함
-    const top = 3.5 * parseFloat(getComputedStyle(r).fontSize), on = tab === 'home' && box > 0 && innerWidth < 960;
+    const top = 3.5 * parseFloat(getComputedStyle(r).fontSize), on = tab === 'home' && box > 0 && isPhone() && getWide() === 'off';
     let slide = false, cut = 0;
-    if (on && !mouse.matches) {
+    if (on) {
       const left = pinH - $('top').offsetHeight - ha - q('.tabbar').offsetHeight, up = Math.max(0, q('.next').getBoundingClientRect().top - a.getBoundingClientRect().top - top / 7);
       if (left >= pinH * .46) slide = true; else if (left + up >= pinH * .38) { slide = true; cut = up; }
     }
