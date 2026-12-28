@@ -528,16 +528,20 @@
   }
   // 앱 제목·설명·인사말이 두 줄로 밀리지 않게: 칸보다 길면 글자를 조금 줄임 (그래도 넘치면 …)
   const FIT = '.tile .nm,.tile .ds,.row .nm,.row .ds,#helloMsg,#nxName,#nxWhen,#nxMore,#meTitle,#helloWho,#photoNote,.ib-tx b,.ib-tx i,.wkc .tx b,.wkc .tx small,.wk-d b';
-  function fitText(sel) {
-    const l = [...document.querySelectorAll(typeof sel === 'string' ? sel : FIT)];
+  function fitText(sel, few) {
+    const all = typeof sel !== 'string'; let short = false;
+    if (all) $('sections').classList.toggle('few', few === true);       // PC: 설명이 길어 잘릴 때만 한 줄에 놓는 앱을 한 칸 줄임
+    const l = [...document.querySelectorAll(all ? FIT : sel)];
     l.forEach(e => { e.style.fontSize = ''; e.classList.remove('two'); });
     l.map(e => { const box = e.id === 'helloMsg' ? e.parentNode : e; return [e, box.clientWidth, e.scrollWidth, parseFloat(getComputedStyle(e).fontSize)]; }).forEach(([e, w, need, fs]) => {
       if (!w || need <= w) return;
       if (e.id === 'helloMsg' && need > w * (innerWidth < 960 ? 1.3 : 1.16)) return e.classList.add('two');      // 인사말이 아주 길거나 글자를 크게 해 둔 경우만 두 줄
-      const k = Math.floor(w / need * 98) / 100, min = e.id === 'photoNote' ? .6 : e.id === 'meTitle' || e.id === 'helloWho' ? .7 : e.id === 'helloMsg' ? .75 : e.id !== 'nxName' ? .78 : .5;
+      const k = Math.floor(w / need * 98) / 100, min = e.id === 'photoNote' ? .6 : e.id === 'meTitle' || e.id === 'helloWho' ? .7 : e.id === 'helloMsg' ? .75 : e.id === 'nxName' ? .5 : innerWidth >= 960 && e.closest('.tile,.row') ? .74 : .78;
       e.style.fontSize = Math.max(min, k) * fs + 'px';
+      if (k < min && innerWidth >= 960 && getSize() === 'm' && e.closest('#sections')) short = true;
       if (k < min && (getSize() !== 'm' || e.id || e.closest('.wkc'))) { e.style.fontSize = ''; e.classList.add('two'); }       // 글자를 크게 해 둔 폰은 자르지 말고 두 줄로
     });
+    if (all && short && few !== true && !(document.fonts && document.fonts.status === 'loading')) return fitText(null, true);       // 글꼴이 다 온 뒤에만 판단
     clearDisc(false);
   }
   // 이름이 길어 교회 로고에 닿을 때만 글 묶음을 그만큼 아래로 내림 (로고는 그대로)
