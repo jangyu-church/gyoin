@@ -22,6 +22,14 @@
           "img": "icons/apps/jubo.png"
         },
         {
+          "id": "plan2027",
+          "icon": "📒",
+          "title": "2027 목회계획서",
+          "desc": "일정 · 기도 순서 · 이름 찾기",
+          "url": "https://jangyu-church.github.io/jjc-app/plan2027/",
+          "img": "icons/apps/plan2027.png"
+        },
+        {
           "id": "youtube",
           "icon": "▶️",
           "title": "교회 유튜브",
