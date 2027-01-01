@@ -37,7 +37,18 @@
   const okServices = l => (Array.isArray(l) ? l : []).filter(s => s && s.id && s.name && HM.test(s.start) && HM.test(s.from) && HM.test(s.to) && (s.date || Array.isArray(s.dow)));
   let SVC = okServices(store.get('jjc_services2', []));
   let svcLive = false;                                // 서버(Code.gs)가 예배 시간 기능을 아는 새 판인지
-  const services = () => SVC.length ? SVC : CFG.SERVICES;
+  const rawServices = () => SVC.length ? SVC : CFG.SERVICES;                        // 시트에 적힌 그대로(「예배 시간」 관리 화면용)
+  /* 매달 첫 주일은 1부·2부 없이 연합예배(CFG.JOINT). 「매주」로 적힌 1부·2부를 둘째 주부터로 보고 첫 주일에는 연합예배를 넣음.
+     시트에서 「매월 몇째」를 정해 둔 예배는 그대로 따르고, 같은 이름의 정기 예배가 이미 있으면 더 넣지 않음 */
+  const REST_NTH = [2, 3, 4, 5], everyWeek = s => !s.date && !(s.nth && s.nth.length);
+  const jointRow = (l, J) => { const b = J && l.find(s => s.id === J.like && !s.date); return b && { name: J.name, dow: [0], nth: [1], start: b.start, from: J.from, to: J.to, place: b.place || '' }; };
+  const hasJoint = (l, J) => l.some(s => !s.date && s.name === J.name);
+  function services() {
+    const l = rawServices(), J = CFG.JOINT;
+    if (!J || !l.some(s => J.split.includes(s.id) && everyWeek(s))) return l;
+    const out = l.map(s => J.split.includes(s.id) && everyWeek(s) ? Object.assign({}, s, { nth: REST_NTH }) : s), j = jointRow(l, J);
+    return j && !hasJoint(l, J) ? out.concat(Object.assign({ id: J.like }, j)) : out;
+  }
   function setServices(l) { SVC = okServices(l); svcLive = true; store.set('jjc_services2', SVC); }
   const hm = t => { const p = t.split(':'); return +p[0] * 60 + +p[1]; };
   const endMin = s => hm(s.to) <= hm(s.from) ? hm(s.to) + 1440 : hm(s.to);          // 자정을 넘기는 예배
@@ -788,7 +799,7 @@
   const NTH = { 1: '첫째', 2: '둘째', 3: '셋째', 4: '넷째', 5: '다섯째', 9: '마지막' };
   function dowText(s) {
     const d = s.dow.slice().sort((a, b) => a - b), run = d.length > 2 && d.every((x, i) => !i || x === d[i - 1] + 1);
-    return (s.nth && s.nth.length ? '매월 ' + s.nth.map(n => NTH[n]).join('·') + ' ' : d.length === 1 && !s.date ? '매주 ' : '') +
+    return (s.nth && s.nth.slice().sort().join() === REST_NTH.join() ? '첫째 주 빼고 매주 ' : s.nth && s.nth.length ? '매월 ' + s.nth.map(n => NTH[n]).join('·') + ' ' : d.length === 1 && !s.date ? '매주 ' : '') +
       (d.length === 7 ? '매일' : d.length === 1 ? DOWS[d[0]] : run ? DOW1[d[0]] + '~' + DOW1[d[d.length - 1]] : d.map(x => DOW1[x]).join('·'));
   }
   function restTag(s) {
@@ -806,13 +817,14 @@
       (svcLive ? '<div class="app-ops"><button type="button" class="btn" data-svc-op="edit" data-id="' + esc(s.id) + '">고치기</button>' +
         (s.date ? '<button type="button" class="btn danger-soft" data-svc-op="del" data-id="' + esc(s.id) + '">지우기</button>'
           : '<button type="button" class="btn" data-svc-op="rest" data-id="' + esc(s.id) + '">' + (s.rest && !restOver(s) ? '다시 시작' : '방학 시작') + '</button>') + '</div>' : '') + '</div>';
-    const l = services(), t = kst().date, sp = l.filter(s => s.date && (s.dateTo || s.date) >= t).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+    const l = rawServices(), J = CFG.JOINT, t = kst().date, sp = l.filter(s => s.date && (s.dateTo || s.date) >= t).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
     const wk = l.filter(s => !s.date).sort((a, b) => (Math.min(...a.dow) - Math.min(...b.dow)) || hm(a.start) - hm(b.start));
     box.innerHTML = '<div class="card"><h2>예배 시간</h2>' +
       (svcLive ? '<p class="muted small">여기서 바꾸면 성도님들 앱의 「다음 예배」와 출석 기록에 함께 적용돼요.</p><button type="button" class="btn primary big" data-svc-op="special">＋ 특별 예배 넣기</button>'
         : '<p class="muted small">출석 시트의 Apps Script를 새 판으로 배포하면 여기서 예배를 넣고 뺄 수 있어요. (GUIDE.md 1번)</p>') +
       (svcLive || sp.length ? '<div class="sub-h">특별 예배</div>' + (sp.map(li).join('') || '<p class="muted">넣어 둔 특별 예배가 없어요. 성탄절 · 송구영신 예배를 미리 넣어 두면 그날 안내돼요.</p>') : '') +
-      '<div class="sub-h">정기 예배</div>' + wk.map(li).join('') +
+      '<div class="sub-h">정기 예배</div>' + (svcLive && J && jointRow(l, J) && (l.some(s => J.split.includes(s.id) && everyWeek(s)))
+        ? '<div class="app-li"><div class="nm">매달 첫 주일은 ' + esc(J.name) + '</div><div class="muted">첫 화면에는 벌써 이렇게 나와요. 아래 단추를 한 번 누르면 출석 기록도 1부·2부 대신 ' + esc(J.name) + '로 남아요.</div><div class="app-ops"><button type="button" class="btn primary" data-svc-op="joint">출석 기록도 맞추기</button></div></div>' : '') + wk.map(li).join('') +
       (svcLive ? '<button type="button" class="btn svc-add" data-svc-op="weekly">＋ 정기 예배 넣기</button>' : '') + '</div>';
   }
   async function svcPost(payload) {
@@ -872,17 +884,25 @@
     catch (e) { svErr('저장하지 못했어요. ' + svcWhy(e)); $('svSave').disabled = false; }
   }
   async function delSvc(id, btn) {
-    const s = services().find(x => x.id === id); if (!s) return;
+    const s = rawServices().find(x => x.id === id); if (!s) return;
     if (!confirm('"' + s.name + '"을(를) 지울까요? 이미 기록된 출석은 그대로 남아요.' + (s.date ? '' : '\n잠시 쉬는 것이라면 지우지 말고 「방학 시작」을 눌러 주세요.'))) return;
     btn.disabled = true;
     try { await svcPost({ action: 'service_delete', id }); $('svcModal').hidden = true; toast('지웠어요'); }
     catch (e) { toast('지우지 못했어요. ' + svcWhy(e)); btn.disabled = false; }
   }
+  // 시트 시간표를 첫 주일 연합예배에 맞춤: 연합예배를 넣고 1부·2부는 둘째 주부터로. 도중에 끊겨도 다시 누르면 남은 것만 이어서 함
+  async function jointSave(btn) {
+    const J = CFG.JOINT, l = rawServices(), j = jointRow(l, J), todo = (hasJoint(l, J) ? [] : [j]).concat(l.filter(s => J.split.includes(s.id) && everyWeek(s)).map(s => Object.assign({}, s, { nth: REST_NTH })));
+    btn.disabled = true; btn.textContent = '맞추는 중…';
+    try { for (const s of todo) await svcPost({ action: 'service_save', service: s }); toast('첫 주일 출석도 ' + J.name + '로 남아요'); }
+    catch (e) { toast('다 맞추지 못했어요. ' + svcWhy(e)); renderSvcAdmin(); }
+  }
   async function svcOp(btn) {
     const op = btn.dataset.svcOp, id = btn.dataset.id;
+    if (op === 'joint') return jointSave(btn);
     if (op === 'special' || op === 'weekly') return openSvc(null, op === 'special');
     if (op === 'del') return delSvc(id, btn);
-    const s = services().find(x => x.id === id); if (!s) return;
+    const s = rawServices().find(x => x.id === id); if (!s) return;
     if (op === 'edit') return openSvc(s);
     const on = !(s.rest && !restOver(s));                                             // 방학 시작 / 다시 시작
     btn.disabled = true;
