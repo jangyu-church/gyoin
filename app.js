@@ -43,11 +43,16 @@
   const REST_NTH = [2, 3, 4, 5], everyWeek = s => !s.date && !(s.nth && s.nth.length);
   const jointRow = (l, J) => { const b = J && l.find(s => s.id === J.like && !s.date); return b && { name: J.name, dow: [0], nth: [1], start: b.start, from: J.from, to: J.to, place: b.place || '' }; };
   const hasJoint = (l, J) => l.some(s => !s.date && s.name === J.name);
+  // 연합예배로 드리는 절기(J.dates) 가운데 아직 시트에 없는 것: 그날 하루짜리 특별 예배로
+  const jointDays = (l, J) => { const j = jointRow(l, J), t = kst().date; return !j ? [] : Object.keys(J.dates || {}).filter(d => d >= t && !l.some(s => s.date === d && s.name === J.name)).sort().map(d => ({ name: J.name, date: d, start: j.start, from: j.from, to: j.to, place: j.place })); };
   function services() {
-    const l = rawServices(), J = CFG.JOINT;
-    if (!J || !l.some(s => J.split.includes(s.id) && everyWeek(s))) return l;
-    const out = l.map(s => J.split.includes(s.id) && everyWeek(s) ? Object.assign({}, s, { nth: REST_NTH }) : s), j = jointRow(l, J);
-    return j && !hasJoint(l, J) ? out.concat(Object.assign({ id: J.like }, j)) : out;
+    const l = rawServices(), J = CFG.JOINT; if (!J) return l;
+    let out = l; const j = jointRow(l, J);
+    if (l.some(s => J.split.includes(s.id) && everyWeek(s))) {
+      out = l.map(s => J.split.includes(s.id) && everyWeek(s) ? Object.assign({}, s, { nth: REST_NTH }) : s);
+      if (j && !hasJoint(l, J)) out = out.concat(Object.assign({ id: J.like }, j));
+    }
+    return out.concat(jointDays(l, J).map(s => Object.assign({ id: 'joint' + s.date.replace(/-/g, '') }, s)));
   }
   function setServices(l) { SVC = okServices(l); svcLive = true; store.set('jjc_services2', SVC); }
   const hm = t => { const p = t.split(':'); return +p[0] * 60 + +p[1]; };
@@ -60,9 +65,13 @@
     return s.nth.includes(Math.ceil(d / 7)) || (s.nth.includes(9) && d + 7 > last);
   }
   // 특별 예배(date)는 dateTo 가 있으면 그날까지 날마다(dow 가 있으면 그 요일만)
-  const onDay = k => services().filter(s => s.date
-    ? k.date >= s.date && k.date <= (s.dateTo || s.date) && (!s.dow || !s.dow.length || s.dow.includes(k.dow))
-    : s.dow.includes(k.dow) && nthOk(s, k.date) && !resting(s, k.date));
+  function onDay(k) {
+    const l = services().filter(s => s.date
+      ? k.date >= s.date && k.date <= (s.dateTo || s.date) && (!s.dow || !s.dow.length || s.dow.includes(k.dow))
+      : s.dow.includes(k.dow) && nthOk(s, k.date) && !resting(s, k.date));
+    const sp = l.filter(s => s.date);                 // 특별 예배가 출석 시간을 모두 덮는 정기 예배는 그날 없는 것(출석도 특별 예배로 남음)
+    return sp.length ? l.filter(s => s.date || !sp.some(x => hm(x.from) <= hm(s.from) && endMin(x) >= endMin(s))) : l;
+  }
   const dayOff = (n, d) => kst(new Date((d ? +d : Date.now()) + n * 864e5));
   function serviceAt(d) {
     const pick = (k, min) => onDay(k).filter(s => min >= hm(s.from) && min < endMin(s)).sort((a, b) => !!b.date - !!a.date || hm(a.start) - hm(b.start))[0];
@@ -823,8 +832,9 @@
       (svcLive ? '<p class="muted small">여기서 바꾸면 성도님들 앱의 「다음 예배」와 출석 기록에 함께 적용돼요.</p><button type="button" class="btn primary big" data-svc-op="special">＋ 특별 예배 넣기</button>'
         : '<p class="muted small">출석 시트의 Apps Script를 새 판으로 배포하면 여기서 예배를 넣고 뺄 수 있어요. (GUIDE.md 1번)</p>') +
       (svcLive || sp.length ? '<div class="sub-h">특별 예배</div>' + (sp.map(li).join('') || '<p class="muted">넣어 둔 특별 예배가 없어요. 성탄절 · 송구영신 예배를 미리 넣어 두면 그날 안내돼요.</p>') : '') +
-      '<div class="sub-h">정기 예배</div>' + (svcLive && J && jointRow(l, J) && (l.some(s => J.split.includes(s.id) && everyWeek(s)))
-        ? '<div class="app-li"><div class="nm">매달 첫 주일은 ' + esc(J.name) + '</div><div class="muted">첫 화면에는 벌써 이렇게 나와요. 아래 단추를 한 번 누르면 출석 기록도 1부·2부 대신 ' + esc(J.name) + '로 남아요.</div><div class="app-ops"><button type="button" class="btn primary" data-svc-op="joint">출석 기록도 맞추기</button></div></div>' : '') + wk.map(li).join('') +
+      '<div class="sub-h">정기 예배</div>' + (svcLive && J && jointTodo(l, J).length
+        ? '<div class="app-li"><div class="nm">' + (l.some(s => J.split.includes(s.id) && everyWeek(s)) ? '매달 첫 주일은 ' + esc(J.name) : '절기 ' + esc(J.name)) + '</div>' + jointDays(l, J).map(s => '<div class="muted">' + esc(J.dates[s.date] + ' ' + koDate(s.date)) + '</div>').join('') +
+          '<div class="muted">첫 화면에는 저절로 나와요. 아래 단추를 한 번 누르면 출석 기록도 1부·2부 대신 ' + esc(J.name) + '로 남아요.</div><div class="app-ops"><button type="button" class="btn primary" data-svc-op="joint">출석 기록도 맞추기</button></div></div>' : '') + wk.map(li).join('') +
       (svcLive ? '<button type="button" class="btn svc-add" data-svc-op="weekly">＋ 정기 예배 넣기</button>' : '') + '</div>';
   }
   async function svcPost(payload) {
@@ -890,11 +900,15 @@
     try { await svcPost({ action: 'service_delete', id }); $('svcModal').hidden = true; toast('지웠어요'); }
     catch (e) { toast('지우지 못했어요. ' + svcWhy(e)); btn.disabled = false; }
   }
-  // 시트 시간표를 첫 주일 연합예배에 맞춤: 연합예배를 넣고 1부·2부는 둘째 주부터로. 도중에 끊겨도 다시 누르면 남은 것만 이어서 함
+  // 시트 시간표를 첫 주일·절기 연합예배에 맞춤: 연합예배를 넣고 1부·2부는 둘째 주부터로, 절기는 그날 특별 예배로. 도중에 끊겨도 다시 누르면 남은 것만 이어서 함
+  function jointTodo(l, J) {
+    const j = jointRow(l, J), wk = l.filter(s => J.split.includes(s.id) && everyWeek(s)); if (!j) return [];
+    return (wk.length && !hasJoint(l, J) ? [j] : []).concat(wk.map(s => Object.assign({}, s, { nth: REST_NTH })), jointDays(l, J));
+  }
   async function jointSave(btn) {
-    const J = CFG.JOINT, l = rawServices(), j = jointRow(l, J), todo = (hasJoint(l, J) ? [] : [j]).concat(l.filter(s => J.split.includes(s.id) && everyWeek(s)).map(s => Object.assign({}, s, { nth: REST_NTH })));
+    const J = CFG.JOINT, todo = jointTodo(rawServices(), J);
     btn.disabled = true; btn.textContent = '맞추는 중…';
-    try { for (const s of todo) await svcPost({ action: 'service_save', service: s }); toast('첫 주일 출석도 ' + J.name + '로 남아요'); }
+    try { for (const s of todo) await svcPost({ action: 'service_save', service: s }); toast('출석 기록도 ' + J.name + '로 남아요'); }
     catch (e) { toast('다 맞추지 못했어요. ' + svcWhy(e)); renderSvcAdmin(); }
   }
   async function svcOp(btn) {
@@ -918,7 +932,7 @@
     const cur = bannerNow(), on = cur ? cur.id : '';
     const li = (id, name, sub, ev) => '<div class="pk"><button type="button" class="pick' + (on === id ? ' on' : '') + '" data-ban-op="pick" data-id="' + esc(id) + '" aria-pressed="' + (on === id) + '"' + (setLive ? '' : ' disabled') + '><span class="rb"></span><span class="tx"><b>' + esc(name) + '</b><span class="muted">' + esc(sub) + '</span></span></button>' +
       (ev && setLive ? '<button type="button" class="btn" data-ban-op="edit" data-id="' + esc(id) + '">고치기</button>' : '') + '</div>';
-    const list = evLeft(services().filter(s => s.date)).map(s => [s.date + s.start, li(s.id, s.name, svcWhen(s) + (s.place ? ' · ' + s.place : ''))])
+    const list = evLeft(rawServices().filter(s => s.date)).map(s => [s.date + s.start, li(s.id, s.name, svcWhen(s) + (s.place ? ' · ' + s.place : ''))])
       .concat(evLeft(BANNER.events).map(e => [e.date + (e.start || '00:00'), li(e.id, e.name, evWhen(e), true)])).sort((a, b) => a[0].localeCompare(b[0]));
     box.innerHTML = '<div class="card"><h2>첫 화면 배너</h2><p class="muted small">' +
       (setLive ? '첫 화면 큰 자리에 보일 것을 골라 주세요. 행사가 끝나면 저절로 「다음 예배」로 돌아와요.' : '출석 시트의 Apps Script를 새 판으로 배포하면 여기서 행사를 골라 올릴 수 있어요. (GUIDE.md 1번)') + '</p>' +
